@@ -58,15 +58,16 @@ Okno s běžícím serverem nechte otevřené. Aplikaci ukončíte klávesami `C
 
 ---
 
-## Online verze (GitHub Pages)
+## Online verze (Netlify)
 
-Aplikaci lze zdarma provozovat i na internetu přes **GitHub Pages** – repozitář <https://github.com/AverichDT/adeli-faktury>, adresa **<https://averichdt.github.io/adeli-faktury/>**.
+Aplikace je zdarma dostupná na adrese **<https://adeli-faktury.netlify.app/>** – zdrojový repozitář je <https://github.com/AverichDT/adeli-faktury>.
 
 - Online verze je stejná statická aplikace bez backendu. Data se ukládají jen do IndexedDB v prohlížeči, ve kterém aplikaci otevřete – každý návštěvník má vlastní data, nic se nikam neodesílá.
 - Online adresa je jiný původ (origin) než lokální `http://127.0.0.1:47821`, takže data z lokálního `start.cmd` a z online verze se automaticky nesdílejí. Přeneste je pomocí **Nastavení → Stáhnout zálohu** a **Obnovit ze zálohy**.
-- GitHub Pages vyžadují veřejný repozitář (zdarma). Zdrojové soubory jsou tedy veřejné; fakturační data ani zálohy se do repozitáře neukládají.
-- Nasazení zajišťuje příkaz **`npm run deploy:pages`** (`scripts/deploy-pages.mjs`): sestaví aplikaci s `VITE_BASE=/adeli-faktury/`, přidá `404.html` jako SPA fallback pro přímé odkazy (např. `/adeli-faktury/faktury/…`) a výsledek odešle jako samostatný commit do větve `gh-pages`. GitHub Pages jsou nastavené na „Deploy from a branch“ → `gh-pages` / `(root)`. K odeslání je potřeba push oprávnění k `origin` (např. po `gh auth login`).
-- Lokální spuštění přes `start.cmd` se nemění – build bez `VITE_BASE` používá kořen `/`.
+- Repozitář je veřejný (zdarma); fakturační data ani zálohy se do repozitáře neukládají.
+- Netlify je propojené s repozitářem přes GitHub: každý push do větve `main` automaticky spustí build (`npm run build`) a publikuje `dist/`; pull requesty dostávají náhledová nasazení. Konfigurace je v `netlify.toml` (Node 22, build, SPA přesměrování `/*` → `/index.html`).
+- Volitelná alternativa: **`npm run deploy:pages`** (`scripts/deploy-pages.mjs`) sestaví aplikaci s `VITE_BASE=/adeli-faktury/`, přidá `404.html` jako SPA fallback a odešle výsledek do větve `gh-pages` pro GitHub Pages (nastaveno „Deploy from a branch“ → `gh-pages` / `(root)`). Tato cesta potřebuje funkční GitHub Actions – v prosinci 2026 GitHub běžce pro tento repozitář nepřiděloval, proto je hlavní hosting Netlify.
+- Lokální spuštění přes `start.cmd` se nemění – build bez `VITE_BASE` používá kořen `/` (proto na Netlify funguje výchozí konfigurace bez dalšího nastavení).
 
 ---
 
@@ -154,7 +155,7 @@ npm run lint           # ESLint
 npm run test           # unit testy (Vitest)
 npm run test:e2e       # E2E testy (Playwright, Chromium)
 npm run verify         # typecheck + lint + unit testy + build
-npm run deploy:pages   # build pro GitHub Pages a publikace do větve gh-pages
+npm run deploy:pages   # volitelně: build pro GitHub Pages a publikace do větve gh-pages
 ```
 
 Před prvním spuštěním E2E testů je potřeba jednou nainstalovat prohlížeč Chromium pro Playwright:
