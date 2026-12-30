@@ -1,6 +1,6 @@
 # Faktury – Adéla
 
-Lokální česká aplikace pro vystavování faktur za výuku anglického jazyka a evidenci odučených lekcí. Běží jen ve vašem počítači a v prohlížeči – nikam se neodesílá žádný backend, databáze ani faktura. Všechna data (nastavení dodavatele, odběratelé, studenti, lekce, koncepty, vystavené i stornované faktury) jsou uložená v IndexedDB přímo v profilu vašeho prohlížeče.
+Lokální česká aplikace pro vystavování faktur za výuku anglického jazyka a evidenci odučených lekcí. Běží ve vašem počítači a v prohlížeči – nemá vlastní backend ani databázi. Všechna data (nastavení dodavatele, odběratelé, studenti, lekce, koncepty, vystavené i stornované faktury) jsou uložená v IndexedDB přímo v profilu vašeho prohlížeče. Jediné, co aplikace může odeslat mimo prohlížeč, jsou e-maily, které sami odešlete přes Gmail – proto se u mailování vždy počítá s připojením k internetu.
 
 Aplikace je určená pro **neplátce DPH**: na fakturách je vždy uvedeno „Dodavatel není plátcem DPH.“, nepočítá se DPH a nikde se nepoužívá označení „Daňový doklad“.
 
@@ -21,10 +21,10 @@ Aplikace je určená pro **neplátce DPH**: na fakturách je vždy uvedeno „Do
 - **PDF na A4** – česká diakritika (vestavěný font Source Sans 3), vybíratelný text, číslo faktury, data, údaje dodavatele a odběratele, případně řádek „Za studenta“, tabulka položek, celková částka, platební údaje, QR Platba u převodu na účet, volitelné logo, více stránek s opakovanou hlavičkou a čísly stránek.
 - **Náhled před vystavením** – vodoznak KONCEPT, bez konečného čísla a bez QR platby.
 - **QR Platba (SPD)** – generuje se jen u převodu na účet a jen z českého IBAN. Variabilní symbol se předvyplní z čísla faktury (lze zadat ručně).
-- **E-mailová šablona** – tlačítko E-mail otevře okno s příjemcem (e-mail odběratele), předmětem a textem; tlačítko „Otevřít e-mailového klienta“ spustí `mailto:`. PDF se stahuje zvlášť a přikládá se ručně – aplikace e-maily sama neodesílá.
+- **E-mailová šablona a odesílání přes Gmail** – tlačítko E-mail otevře okno s příjemcem (e-mail odběratele), předmětem a textem. Po propojení s Gmailem (Nastavení → Odesílání e-mailů přes Gmail) lze e-mail i s PDF přílohou odeslat přímo z aplikace přes Gmail API. Odesílá se z přihlášeného Gmail účtu, PDF faktury se přiloží automaticky a odeslání vyžaduje připojení k internetu. Záložní možností zůstává otevření e-mailového klienta přes `mailto:` (PDF se přikládá ručně), kopírování textu a stažení PDF.
 - **Tisk** – „Otevřít pro tisk“ otevře PDF v novém panelu prohlížeče.
 - **Záloha a obnova** – export všech dat do souboru JSON (verze 2: nastavení, odběratelé, studenti, lekce, faktury) a import, který po potvrzení nahradí všechna data v aktuálním prohlížeči.
-- **Denní používání offline** – po prvním spuštění funguje aplikace bez připojení k internetu.
+- **Internet pro mailování** – aplikace nemá vlastní server; připojení k internetu je potřeba pro odesílání e-mailů přes Gmail (a při úplně prvním spuštění pro stažení závislostí a sestavení aplikace).
 
 ---
 
@@ -33,7 +33,7 @@ Aplikace je určená pro **neplátce DPH**: na fakturách je vždy uvedeno „Do
 - Windows 10 nebo novější.
 - [Node.js 22](https://nodejs.org) nebo novější (stačí nainstalovat standardně, bez dalšího nastavení).
 - Moderní prohlížeč (Chrome, Edge, Firefox).
-- Při úplně prvním spuštění připojení k internetu (stažení závislostí a sestavení aplikace). Poté už internet není potřeba.
+- Připojení k internetu pro odesílání e-mailů přes Gmail; při úplně prvním spuštění také pro stažení závislostí a sestavení aplikace.
 
 ---
 
@@ -62,12 +62,37 @@ Okno s běžícím serverem nechte otevřené. Aplikaci ukončíte klávesami `C
 
 Aplikace je zdarma dostupná na adrese **<https://adeli-faktury.netlify.app/>** – zdrojový repozitář je <https://github.com/AverichDT/adeli-faktury>.
 
-- Online verze je stejná statická aplikace bez backendu. Data se ukládají jen do IndexedDB v prohlížeči, ve kterém aplikaci otevřete – každý návštěvník má vlastní data, nic se nikam neodesílá.
+- Online verze je stejná statická aplikace bez backendu. Data se ukládají jen do IndexedDB v prohlížeči, ve kterém aplikaci otevřete – každý návštěvník má vlastní data a nic se neukládá na server. Přes internet se odesílají pouze e-maily, které sami odešlete přes Gmail.
 - Online adresa je jiný původ (origin) než lokální `http://127.0.0.1:47821`, takže data z lokálního `start.cmd` a z online verze se automaticky nesdílejí. Přeneste je pomocí **Nastavení → Stáhnout zálohu** a **Obnovit ze zálohy**.
 - Repozitář je veřejný (zdarma); fakturační data ani zálohy se do repozitáře neukládají.
 - Netlify je propojené s repozitářem přes GitHub: každý push do větve `main` automaticky spustí build (`npm run build`) a publikuje `dist/`; pull requesty dostávají náhledová nasazení. Konfigurace je v `netlify.toml` (Node 22, build, SPA přesměrování `/*` → `/index.html`).
 - Volitelná alternativa: **`npm run deploy:pages`** (`scripts/deploy-pages.mjs`) sestaví aplikaci s `VITE_BASE=/adeli-faktury/`, přidá `404.html` jako SPA fallback a odešle výsledek do větve `gh-pages` pro GitHub Pages (v nastavení repozitáře pak stačí zapnout Pages → „Deploy from a branch“ → `gh-pages` / `(root)`). Tato cesta potřebuje funkční GitHub Actions – v prosinci 2026 GitHub běžce pro tento repozitář nepřiděloval, proto je hlavní hosting Netlify.
-- Lokální spuštění přes `start.cmd` se nemění – build bez `VITE_BASE` používá kořen `/` (proto na Netlify funguje výchozí konfigurace bez dalšího nastavení).
+- Lokální spuštění přes `start.cmd` se nemění – build bez `VITE_BASE` používá kořen `/` (proto na Netlify funguje výchozí konfigurace bez dalšího nastavení). Volitelně lze Google OAuth Client ID pro Gmail předat při buildu proměnnou prostředí `VITE_GOOGLE_CLIENT_ID` (viz `.env.example`); nastavit ho lze i přímo v aplikaci.
+
+---
+
+## Odesílání e-mailů přes Gmail (volitelné nastavení)
+
+Aplikace umí odeslat fakturu přímo z detailu vystavené faktury tlačítkem **Odeslat přes Gmail** – e-mail se odešle z přihlášeného Gmail účtu a PDF faktury se přiloží automaticky. Odesílání jde přímo z prohlížeče přes Gmail API (Google Identity Services, token model), takže **žádný vlastní backend není potřeba**. Připojení k internetu je pro odeslání e-mailu nutné.
+
+### Co je potřeba nastavit
+
+1. V **Google Cloud Console** (`console.cloud.google.com`) vytvořte nebo vyberte projekt a v **APIs & Services → Library** zapněte **Gmail API**.
+2. V **Google Auth Platform → Audience** (dříve OAuth consent screen) zvolte typ **External**, aplikaci ponechte v režimu **Testing** a v **Test users** přidejte svůj Gmail. Pro osobní používání to stačí – Google při přihlášení zobrazí standardní upozornění, že aplikace není ověřená (pokračujte přes „Advanced → Continue“). Pro veřejné zpřístupnění dalším uživatelům by bylo potřeba ověření citlivého rozsahu `gmail.send` u Googlu.
+3. V **Google Auth Platform → Clients → Create client** zvolte typ **Web application** a do **Authorized JavaScript origins** přidejte přesnou adresu, na které aplikaci používáte (bez cesty za doménou):
+   - lokálně `http://127.0.0.1:47821`,
+   - online `https://adeli-faktury.netlify.app`,
+   - případně adresu vývojového serveru (`npm run dev`).
+4. Zkopírujte vzniklé **Client ID** (končí na `.apps.googleusercontent.com`) a vložte ho v aplikaci do **Nastavení → Odesílání e-mailů přes Gmail**. Client ID je veřejný identifikátor, není to tajný klíč; ukládá se pouze do `localStorage` daného prohlížeče. Alternativně ho lze dodat při buildu proměnnou `VITE_GOOGLE_CLIENT_ID` (např. v Netlify Environment variables nebo v lokálním `.env.local`).
+5. Klikněte na **Připojit Gmail** a přihlaste se účtem Google, ze kterého se mají faktury odesílat. Stejné přihlášení se nabídne i při prvním odesílání faktury.
+
+### Jak to funguje a na co si dát pozor
+
+- Odesílatelem je vždy **přihlášený Gmail účet**; jako `Reply-To` se nastaví e-mail dodavatele z Nastavení, pokud se liší. Adresa v podpisu e-mailu zůstává e-mail dodavatele.
+- Aplikace žádá jen rozsahy `openid email` (zjistění adresy přihlášeného účtu) a `https://www.googleapis.com/auth/gmail.send` (odeslání e-mailu). Ke schránce nečte nic dalšího.
+- Access token platí přibližně hodinu a je uložený jen v paměti stránky – po obnovení stránky se při dalším odeslání znovu přihlásíte (bez opakovaného souhlasu). Client ID zůstává uložené.
+- Odesílání podléhá limitům Gmailu (denní počet zpráv, max. 25 MB na zprávu); faktura je řádově mnohem menší.
+- Když Gmail není nastavený nebo se odeslání nepodaří, okno e-mailu zobrazí srozumitelnou chybu a dál funguje ruční varianta přes `mailto:`.
 
 ---
 
@@ -91,7 +116,7 @@ Aplikace je zdarma dostupná na adrese **<https://adeli-faktury.netlify.app/>** 
 6. Na detailu vystavené faktury můžete:
    - **Stáhnout PDF** (soubor `Faktura-<číslo>.pdf`),
    - **Otevřít pro tisk**,
-   - **E-mail** – zkopírovat text a otevřít e-mailového klienta; PDF přiložte ručně,
+   - **E-mail** – po nastavení Gmailu odeslat fakturu i s PDF přílohou přímo přes Gmail, případně zkopírovat text a otevřít e-mailového klienta (PDF přiložte ručně),
    - **Vytvořit podobnou fakturu** – nový koncept s dalším číslem,
    - **Stornovat fakturu** – volitelně s interní poznámkou (do PDF se nedostane). Číslo zůstává, PDF dostane vodoznak STORNOVÁNO a přijde o QR platbu. Stornovaná faktura se také odečte ze zůstatku hodin studenta.
 7. **Výuka** – přehled aktivních studentů: zbývající hodiny, nafakturováno, odučeno, poslední lekce a rychlé „+1 h“. V kartě studenta (Studenti → student) najdete kartu „Výuka a zbývající hodiny“ s podrobným zápisem lekcí (1 h, krok 0,5 h, max. 8 h) a odebíráním omylem zapsaných lekcí.
@@ -171,7 +196,7 @@ E2E testy spustí vlastní server na portu 47822 (`node scripts/serve.mjs --ensu
 - koncept, validace, ruční splatnost, náhled PDF s vodoznakem KONCEPT,
 - vystavení faktury a přidělení jedinečného čísla,
 - stažení PDF a kontrolu textu (česká diakritika, částky, data, „Dodavatel není plátcem DPH.“, QR platba, řádek „Za studenta“ jen při rozdílném jméně),
-- e-mailovou šablonu (`mailto:`),
+- e-mailovou šablonu (`mailto:`) a odeslání přes Gmail API s PDF přílohou (v E2E testu jsou Google OAuth i Gmail API simulované přes `page.route`),
 - storno (číslo zůstává, vodoznak STORNOVÁNO, PDF bez QR),
 - „Vytvořit podobnou fakturu“ a další jedinečné číslo,
 - hotovostní fakturu bez QR a bez platebních údajů,
@@ -191,7 +216,7 @@ src/
   data/                      Dexie databáze, repozitáře, hooks
   domain/                    čistá logika: peníze, data, číslování, validace, výuka/hodiny, banka/IBAN, SPD/QR, e-mail, záloha
   features/                  stránky: faktury, výuka, studenti, odběratelé, nastavení
-  lib/                       stahování souborů, navigační pomocníci
+  lib/                       stahování souborů, navigační pomocníci, base64, Gmail API klient (OAuth + odeslání)
   pdf/                       generování PDF (@react-pdf/renderer), stránkování, vodoznaky
   styles.css                 celý vzhled aplikace
 tests/
@@ -201,10 +226,10 @@ tests/
 
 ### Technologie
 
-React 19, TypeScript (strict), Vite 7, React Router 7, Dexie 4 (IndexedDB), react-hook-form, zod, decimal.js, date-fns, @react-pdf/renderer, qrcode. Testy: Vitest + Testing Library + fake-indexeddb, Playwright + pdfjs-dist.
+React 19, TypeScript (strict), Vite 7, React Router 7, Dexie 4 (IndexedDB), react-hook-form, zod, decimal.js, date-fns, @react-pdf/renderer, qrcode, Gmail API (Google Identity Services). Testy: Vitest + Testing Library + fake-indexeddb, Playwright + pdfjs-dist.
 
 ---
 
 ## Upozornění
 
-Aplikace je nástroj pro vystavování faktur neplátce DPH a neposkytuje právní ani daňové poradenství. Podobu faktur, číslování, lhůty splatnosti, údaje o osobě a náležitosti dokladů si před ostrým použitím zkontrolujte (ideálně s účetním) podle aktuální právní úpravy. Data jsou uložená pouze lokálně v prohlížeči – za jejich zálohování odpovídá uživatel.
+Aplikace je nástroj pro vystavování faktur neplátce DPH a neposkytuje právní ani daňové poradenství. Podobu faktur, číslování, lhůty splatnosti, údaje o osobě a náležitosti dokladů si před ostrým použitím zkontrolujte (ideálně s účetním) podle aktuální právní úpravy. Data jsou uložená pouze lokálně v prohlížeči (kromě e-mailů, které sami odešlete přes Gmail) – za jejich zálohování odpovídá uživatel.

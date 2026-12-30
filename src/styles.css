@@ -1571,7 +1571,108 @@ textarea:focus-visible {
 }
 
 .settings-backup-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
   margin-top: 1.15rem;
+}
+
+/* Gmail settings card */
+
+.gmail-origin-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+
+.gmail-origin-row > div {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.gmail-origin {
+  display: inline-block;
+  margin: 0.15rem 0 0.35rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.gmail-client-id-row {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.gmail-client-id-field {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.gmail-client-id-row > .btn {
+  margin-top: 1.55rem;
+}
+
+.gmail-help {
+  margin-top: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+
+.gmail-help summary {
+  cursor: pointer;
+  color: var(--green-dark);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.gmail-help-steps {
+  margin: 0.75rem 0 0.5rem;
+  padding-left: 1.3rem;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.gmail-help-steps li + li {
+  margin-top: 0.35rem;
+}
+
+.gmail-help code {
+  padding: 0.05rem 0.3rem;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.84em;
+  overflow-wrap: anywhere;
+}
+
+.gmail-connection {
+  margin-top: 1rem;
+}
+
+.gmail-connection .alert + .actions-row,
+.gmail-connection .alert + .alert {
+  margin-top: 0.75rem;
+}
+
+.gmail-connection-hint {
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .backup-meta {
@@ -2349,6 +2450,13 @@ textarea:focus-visible {
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.email-manual-note {
+  margin: 1rem 0 0 !important;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.5;
 }
 
 /* --------------------------------------------------------------------------

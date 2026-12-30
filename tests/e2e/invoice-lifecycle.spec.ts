@@ -140,7 +140,7 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   await expect(page.locator('.detail-aside')).toContainText(STUDENT.name);
   await expect(page.locator('.detail-aside')).toContainText(PAYER.name);
 
-  /* 6. E-mailová šablona (mailto, PDF se přikládá ručně) ------------------- */
+  /* 6. E-mailová šablona (Gmail není nastavený → ruční mailto) ------------- */
   await page.getByRole('button', { name: 'E-mail', exact: true }).click();
   const emailDialog = page.locator('dialog.modal[open]');
   await expect(emailDialog.getByRole('heading', { name: `E-mail k faktuře č. ${firstNumber}` })).toBeVisible();
@@ -148,7 +148,9 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   await expect(emailDialog.getByTestId('email-subject')).toContainText(`Faktura č. ${firstNumber}`);
   await expect(emailDialog.getByTestId('email-body')).toContainText('Dobrý den');
   await expect(emailDialog.getByTestId('email-body')).toContainText(`fakturu č. ${firstNumber}`);
-  await expect(emailDialog.getByText('PDF přiložte ručně')).toBeVisible();
+  await expect(emailDialog.getByText('Gmail zatím není nastavený')).toBeVisible();
+  await expect(emailDialog.getByText('Ruční odeslání:')).toBeVisible();
+  await expect(emailDialog.getByTestId('email-gmail-send')).toHaveCount(0);
   const mailtoHref = await emailDialog.getByTestId('email-mailto-link').getAttribute('href');
   expect(mailtoHref).toMatch(/^mailto:jana%40example\.cz\?subject=/);
   expect(mailtoHref).toContain('body=');
