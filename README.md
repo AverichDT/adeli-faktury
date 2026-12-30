@@ -65,7 +65,7 @@ Aplikaci lze zdarma provozovat i na internetu přes **GitHub Pages** – repozit
 - Online verze je stejná statická aplikace bez backendu. Data se ukládají jen do IndexedDB v prohlížeči, ve kterém aplikaci otevřete – každý návštěvník má vlastní data, nic se nikam neodesílá.
 - Online adresa je jiný původ (origin) než lokální `http://127.0.0.1:47821`, takže data z lokálního `start.cmd` a z online verze se automaticky nesdílejí. Přeneste je pomocí **Nastavení → Stáhnout zálohu** a **Obnovit ze zálohy**.
 - GitHub Pages vyžadují veřejný repozitář (zdarma). Zdrojové soubory jsou tedy veřejné; fakturační data ani zálohy se do repozitáře neukládají.
-- Nasazení zajišťuje GitHub Actions (`.github/workflows/deploy.yml`): při každém pushi do větve `main` (nebo ručním spuštění) proběhne typová kontrola, lint, unit testy a build s `VITE_BASE=/adeli-faktury/`; výsledek se nasadí na Pages. Pro přímé odkazy (např. `/adeli-faktury/faktury/…`) workflow kopíruje `index.html` do `404.html`.
+- Nasazení zajišťuje příkaz **`npm run deploy:pages`** (`scripts/deploy-pages.mjs`): sestaví aplikaci s `VITE_BASE=/adeli-faktury/`, přidá `404.html` jako SPA fallback pro přímé odkazy (např. `/adeli-faktury/faktury/…`) a výsledek odešle jako samostatný commit do větve `gh-pages`. GitHub Pages jsou nastavené na „Deploy from a branch“ → `gh-pages` / `(root)`. K odeslání je potřeba push oprávnění k `origin` (např. po `gh auth login`).
 - Lokální spuštění přes `start.cmd` se nemění – build bez `VITE_BASE` používá kořen `/`.
 
 ---
@@ -154,6 +154,7 @@ npm run lint           # ESLint
 npm run test           # unit testy (Vitest)
 npm run test:e2e       # E2E testy (Playwright, Chromium)
 npm run verify         # typecheck + lint + unit testy + build
+npm run deploy:pages   # build pro GitHub Pages a publikace do větve gh-pages
 ```
 
 Před prvním spuštěním E2E testů je potřeba jednou nainstalovat prohlížeč Chromium pro Playwright:
