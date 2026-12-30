@@ -1,0 +1,502 @@
+import { describe, expect, it } from 'vitest';
+import { parseBackupFile, validateBackupSemantics } from './backup';
+import { createDefaultSupplierSettings } from './constants';
+import { createDefaultInvoiceFormValues, studentNameForInvoice } from './invoice';
+import { calculateTotalHaler } from './money';
+import type {
+  BackupFile,
+  Invoice,
+  InvoiceFormValues,
+  Lesson,
+  Payer,
+  Student,
+  SupplierSettings,
+} from './types';
+import { validateInvoiceForIssue, validatePayer, validateStudent, validateSupplierSettings } from './validation';
+
+function validSettings(overrides: Partial<SupplierSettings> = {}): SupplierSettings {
+  return {
+    ...createDefaultSupplierSettings(new Date(2026, 0, 1)),
+    name: 'Mgr. Adéla Nováková',
+    street: 'Lipová 12',
+    city: 'Brno',
+    postalCode: '602 00',
+    ico: '12345678',
+    email: 'adela@example.cz',
+    bankAccount: '19-2000145399/0800',
+    iban: 'CZ6508000000192000145399',
+    ...overrides,
+  };
+}
+
+function validPayer(overrides: Partial<Payer> = {}): Payer {
+  return {
+    id: 'payer-1',
+    name: 'Jana Nováková',
+    street: 'Květinová 5',
+    city: 'Praha',
+    postalCode: '110 00',
+    ico: '',
+    dic: '',
+    email: 'jana@example.cz',
+    phone: '777 123 456',
+    note: '',
+    createdAt: '2026-01-01T10:00:00.000Z',
+    updatedAt: '2026-01-01T10:00:00.000Z',
+    archivedAt: null,
+    ...overrides,
+  };
+}
+
+function validStudent(overrides: Partial<Student> = {}): Student {
+  return {
+    id: 'student-1',
+    name: 'Anna Nováková',
+    note: '',
+    payerId: 'payer-1',
+    createdAt: '2026-01-01T10:00:00.000Z',
+    updatedAt: '2026-01-01T10:00:00.000Z',
+    archivedAt: null,
+    ...overrides,
+  };
+}
+
+function validLesson(overrides: Partial<Lesson> = {}): Lesson {
+  return {
+    id: 'lesson-1',
+    studentId: 'student-1',
+    taughtAt: '2026-12-10T15:00:00.000Z',
+    hours: '1.5',
+    ...overrides,
+  };
+}
+
+function validForm(overrides: Partial<InvoiceFormValues> = {}): InvoiceFormValues {
+  return {
+    studentId: 'student-1',
+    payerId: 'payer-1',
+    issueDate: '2026-12-30',
+    dueDate: '2027-01-06',
+    supplyDate: '2026-12-30',
+    dueDateIsManual: false,
+    paymentMethod: 'bank_transfer',
+    variableSymbol: '',
+    lines: [
+      {
+        id: 'line-1',
+        description: 'Výuka anglického jazyka – prosinec 2026',
+        quantity: '8',
+        unit: 'hodina',
+        unitPrice: '350',
+      },
+    ],
+    note: '',
+    ...overrides,
+  };
+}
+
+function issuedInvoice(overrides: Partial<Invoice> = {}): Invoice {
+  const settings = validSettings();
+  const payer = validPayer();
+  const lines = validForm().lines;
+  return {
+    id: 'inv-1',
+    status: 'issued',
+    number: '2026001',
+    payerId: payer.id,
+    studentId: 'student-1',
+    studentName: 'Anna Nováková',
+    supplier: {
+      name: settings.name,
+      street: settings.street,
+      city: settings.city,
+      postalCode: settings.postalCode,
+      ico: settings.ico,
+      dic: settings.dic,
+      email: settings.email,
+      phone: settings.phone,
+      bankAccount: settings.bankAccount,
+      iban: settings.iban,
+      logoDataUrl: null,
+    },
+    buyer: {
+      name: payer.name,
+      street: payer.street,
+      city: payer.city,
+      postalCode: payer.postalCode,
+      ico: payer.ico,
+      dic: payer.dic,
+      email: payer.email,
+      phone: payer.phone,
+    },
+    issueDate: '2026-12-30',
+    dueDate: '2027-01-06',
+    supplyDate: '2026-12-30',
+    dueDateIsManual: false,
+    paymentMethod: 'bank_transfer',
+    variableSymbol: '2026001',
+    lines,
+    note: 'Děkuji za úhradu.',
+    totalHaler: calculateTotalHaler(lines),
+    createdAt: '2026-12-30T10:00:00.000Z',
+    updatedAt: '2026-12-30T10:00:00.000Z',
+    issuedAt: '2026-12-30T10:00:00.000Z',
+    voidedAt: null,
+    voidReason: '',
+    ...overrides,
+  };
+}
+
+function validDraft(overrides: Partial<Invoice> = {}): Invoice {
+  return {
+    ...issuedInvoice(),
+    id: 'draft-1',
+    status: 'draft',
+    number: null,
+    studentName: null,
+    supplier: null,
+    buyer: null,
+    totalHaler: null,
+    issuedAt: null,
+    voidReason: '',
+    note: '',
+    ...overrides,
+  };
+}
+
+function validBackup(overrides: Partial<BackupFile['data']> = {}): BackupFile {
+  return {
+    format: 'adeli-faktura-backup',
+    version: 2,
+    exportedAt: '2026-12-30T10:00:00.000Z',
+    appVersion: '2.0.0',
+    data: {
+      settings: validSettings(),
+      payers: [validPayer()],
+      students: [validStudent()],
+      lessons: [validLesson()],
+      invoices: [issuedInvoice()],
+      meta: { lastBackupAt: '2026-12-30T10:00:00.000Z' },
+      ...overrides,
+    },
+  };
+}
+
+describe('settings, payer and student validation', () => {
+  it('reports all missing supplier basics on an empty profile', () => {
+    const issues = validateSupplierSettings(createDefaultSupplierSettings());
+    expect(issues.map((issue) => issue.path)).toEqual(['name', 'street', 'city', 'postalCode']);
+  });
+
+  it('accepts a complete supplier profile', () => {
+    expect(validateSupplierSettings(validSettings())).toEqual([]);
+  });
+
+  it('requires bank details only when asked', () => {
+    const noBank = validSettings({ bankAccount: '', iban: '' });
+    expect(validateSupplierSettings(noBank)).toEqual([]);
+    expect(validateSupplierSettings(noBank, { requireBank: true }).map((i) => i.path)).toContain('bankAccount');
+  });
+
+  it('rejects invalid bank, numbering, defaults, e-mail and postal code', () => {
+    const issues = validateSupplierSettings(
+      validSettings({
+        email: 'bad',
+        postalCode: '1234',
+        bankAccount: '12345678901/0800',
+        iban: '',
+        numberPattern: '{ROK}',
+        numberPadding: 9,
+        nextNumber: 0,
+        defaultDueDays: -1,
+        defaultUnit: ' ',
+      }),
+    );
+    const paths = issues.map((issue) => issue.path);
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        'postalCode',
+        'email',
+        'defaultDueDays',
+        'defaultUnit',
+        'numberPattern',
+        'numberPadding',
+        'nextNumber',
+        'bankAccount',
+      ]),
+    );
+  });
+
+  it('validates payer fields and optional values', () => {
+    const payer = validPayer();
+    expect(validatePayer(payer)).toEqual([]);
+    expect(validatePayer({ ...payer, email: 'bad', postalCode: '1', name: '' }).map((i) => i.path)).toEqual(
+      expect.arrayContaining(['name', 'postalCode', 'email']),
+    );
+    expect(validatePayer({ ...payer, ico: '123', dic: '', note: 'x'.repeat(1001) }).map((i) => i.path)).toContain(
+      'note',
+    );
+  });
+
+  it('requires only a student name and limits its length and note', () => {
+    expect(validateStudent({ name: 'Anna', note: '' })).toEqual([]);
+    expect(validateStudent({ name: '  ', note: '' }).map((i) => i.path)).toEqual(['name']);
+    expect(validateStudent({ name: 'x'.repeat(121), note: 'x'.repeat(1001) }).map((i) => i.path)).toEqual([
+      'name',
+      'note',
+    ]);
+  });
+});
+
+describe('student on the invoice', () => {
+  it('prints the student only when the name differs from the payer', () => {
+    expect(studentNameForInvoice('Anna Nováková', 'Jana Nováková')).toBe('Anna Nováková');
+    expect(studentNameForInvoice('  Anna   Nováková ', 'Jana Nováková')).toBe('Anna Nováková');
+  });
+
+  it('omits the student for a self-paying student (case and whitespace insensitive)', () => {
+    expect(studentNameForInvoice('Anna Nováková', 'Anna Nováková')).toBeNull();
+    expect(studentNameForInvoice('  anna nováková ', 'Anna  Nováková')).toBeNull();
+  });
+
+  it('keeps diacritics significant when comparing names', () => {
+    expect(studentNameForInvoice('Anna Nováková', 'Anna Novakova')).toBe('Anna Nováková');
+  });
+
+  it('returns null for an empty student name', () => {
+    expect(studentNameForInvoice('', 'Jana Nováková')).toBeNull();
+    expect(studentNameForInvoice(null, 'Jana Nováková')).toBeNull();
+  });
+});
+
+describe('invoice issue validation', () => {
+  const context = { settings: validSettings(), payers: [validPayer()], students: [validStudent()] };
+
+  it('accepts a complete invoice and default form values', () => {
+    expect(validateInvoiceForIssue(validForm(), context)).toEqual([]);
+    const defaults = createDefaultInvoiceFormValues(validSettings(), {
+      today: '2026-12-30',
+      studentId: 'student-1',
+      payerId: 'payer-1',
+    });
+    expect(defaults).toMatchObject({
+      studentId: 'student-1',
+      payerId: 'payer-1',
+      issueDate: '2026-12-30',
+      dueDate: '2027-01-06',
+      supplyDate: '2026-12-30',
+    });
+  });
+
+  it('requires student, payer, dates, lines and a permitted due date', () => {
+    const issues = validateInvoiceForIssue(
+      validForm({
+        studentId: '',
+        payerId: '',
+        issueDate: '',
+        dueDate: '',
+        supplyDate: '',
+        note: 'x'.repeat(1001),
+        variableSymbol: '12a',
+      }),
+      context,
+    );
+    const paths = issues.map((issue) => issue.path);
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        'studentId',
+        'payerId',
+        'issueDate',
+        'dueDate',
+        'supplyDate',
+        'note',
+        'variableSymbol',
+      ]),
+    );
+
+    const reversed = validateInvoiceForIssue(validForm({ dueDate: '2026-12-29' }), context);
+    expect(reversed).toContainEqual(
+      expect.objectContaining({ path: 'dueDate', message: expect.stringContaining('nesmí být dříve') }),
+    );
+
+    const noLines = validateInvoiceForIssue(validForm({ lines: [] }), context);
+    expect(noLines).toContainEqual(expect.objectContaining({ path: 'lines' }));
+  });
+
+  it('validates line description, quantity, unit and price', () => {
+    const issues = validateInvoiceForIssue(
+      validForm({
+        lines: [
+          { id: 'a', description: ' ', quantity: '0', unit: '', unitPrice: '-5' },
+          { id: 'b', description: 'Dobrá', quantity: '1,2345', unit: 'hodina', unitPrice: '1,234' },
+          { id: 'c', description: 'Dobrá', quantity: '1', unit: 'hodina', unitPrice: '0,001' },
+        ],
+      }),
+      context,
+    );
+    const paths = issues.map((issue) => issue.path);
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        'lines.0.description',
+        'lines.0.quantity',
+        'lines.0.unit',
+        'lines.0.unitPrice',
+        'lines.1.quantity',
+        'lines.1.unitPrice',
+        'lines.2.unitPrice',
+      ]),
+    );
+  });
+
+  it('accepts three decimal places for quantity and two for price', () => {
+    const form = validForm({
+      lines: [{ id: 'a', description: 'Výuka', quantity: '0,333', unit: 'hodina', unitPrice: '350,50' }],
+    });
+    expect(validateInvoiceForIssue(form, context)).toEqual([]);
+  });
+
+  it('requires supplier bank details for bank transfer but not for cash', () => {
+    const cashContext = { ...context, settings: validSettings({ bankAccount: '', iban: '' }) };
+    const bankIssues = validateInvoiceForIssue(validForm(), cashContext);
+    expect(bankIssues).toContainEqual(expect.objectContaining({ path: 'paymentMethod' }));
+
+    const cashIssues = validateInvoiceForIssue(validForm({ paymentMethod: 'cash' }), cashContext);
+    expect(cashIssues).toEqual([]);
+  });
+
+  it('guides the user to settings when supplier data is missing', () => {
+    const issues = validateInvoiceForIssue(validForm(), {
+      settings: null,
+      payers: [validPayer()],
+      students: [validStudent()],
+    });
+    expect(issues).toContainEqual(
+      expect.objectContaining({ path: '', message: expect.stringContaining('Nastavení') }),
+    );
+  });
+
+  it('rejects an unknown student or payer', () => {
+    const issues = validateInvoiceForIssue(validForm({ studentId: 'missing', payerId: 'missing' }), context);
+    expect(issues).toContainEqual(expect.objectContaining({ path: 'studentId' }));
+    expect(issues).toContainEqual(expect.objectContaining({ path: 'payerId' }));
+  });
+});
+
+describe('backup validation', () => {
+  it('accepts a valid version 2 backup', () => {
+    const result = parseBackupFile(validBackup());
+    expect(result.ok).toBe(true);
+  });
+
+  it('rejects wrong format, version or shape', () => {
+    expect(parseBackupFile({ format: 'something-else' }).ok).toBe(false);
+    expect(parseBackupFile({ ...validBackup(), version: 1 }).ok).toBe(false);
+    expect(parseBackupFile({ ...validBackup(), version: 3 }).ok).toBe(false);
+    expect(parseBackupFile('text').ok).toBe(false);
+    expect(parseBackupFile(null).ok).toBe(false);
+  });
+
+  it('rejects the old version 1 shape', () => {
+    const oldShape = {
+      format: 'adeli-faktura-backup',
+      version: 1,
+      exportedAt: '2026-12-30T10:00:00.000Z',
+      appVersion: '1.0.0',
+      data: {
+        settings: validSettings(),
+        customers: [validPayer()],
+        invoices: [{ ...issuedInvoice(), customerId: 'payer-1' }],
+        meta: { lastBackupAt: null },
+      },
+    };
+    expect(parseBackupFile(oldShape).ok).toBe(false);
+  });
+
+  it('rejects duplicate invoice numbers and duplicate ids', () => {
+    const backup = validBackup({
+      invoices: [issuedInvoice(), issuedInvoice({ id: 'inv-2' })],
+    });
+    expect(validateBackupSemantics(backup)).toContain('Duplicitní číslo faktury: 2026001.');
+
+    const duplicatePayer = validBackup({ payers: [validPayer(), validPayer()] });
+    expect(validateBackupSemantics(duplicatePayer).some((message) => message.includes('Duplicitní ID odběratele'))).toBe(
+      true,
+    );
+    const duplicateStudent = validBackup({ students: [validStudent(), validStudent()] });
+    expect(validateBackupSemantics(duplicateStudent).some((message) => message.includes('Duplicitní ID studenta'))).toBe(
+      true,
+    );
+    const duplicateLesson = validBackup({ lessons: [validLesson(), validLesson()] });
+    expect(validateBackupSemantics(duplicateLesson).some((message) => message.includes('Duplicitní ID lekce'))).toBe(
+      true,
+    );
+  });
+
+  it('rejects an issued invoice whose stored total does not match its lines', () => {
+    const backup = validBackup({
+      invoices: [issuedInvoice({ totalHaler: 1 })],
+    });
+    expect(validateBackupSemantics(backup).some((message) => message.includes('nesouhlasí'))).toBe(true);
+  });
+
+  it('rejects a draft that has a number or a student name snapshot', () => {
+    const numbered = validBackup({
+      invoices: [validDraft({ number: '2026001' })],
+    });
+    expect(validateBackupSemantics(numbered).some((message) => message.includes('Koncept') && message.includes('číslo'))).toBe(
+      true,
+    );
+    const withStudent = validBackup({
+      invoices: [validDraft({ studentName: 'Anna Nováková' })],
+    });
+    expect(
+      validateBackupSemantics(withStudent).some(
+        (message) => message.includes('Koncept') && message.includes('student'),
+      ),
+    ).toBe(true);
+  });
+
+  it('rejects a valid draft without snapshots', () => {
+    const backup = validBackup({ invoices: [validDraft()] });
+    expect(validateBackupSemantics(backup)).toEqual([]);
+    expect(parseBackupFile(backup).ok).toBe(true);
+  });
+
+  it('rejects broken references between lessons, students, payers and invoices', () => {
+    const lessonRef = validateBackupSemantics(validBackup({ lessons: [validLesson({ studentId: 'missing' })] }));
+    expect(lessonRef).toContainEqual(expect.stringContaining('student neexistuje'));
+
+    const studentRef = validateBackupSemantics(validBackup({ students: [validStudent({ payerId: 'missing' })] }));
+    expect(studentRef).toContainEqual(expect.stringContaining('výchozí odběratel neexistuje'));
+
+    const payerRef = validateBackupSemantics(validBackup({ payers: [], students: [validStudent({ payerId: null })] }));
+    expect(payerRef).toContainEqual(expect.stringContaining('odběratel neexistuje'));
+
+    const invoiceStudentRef = validateBackupSemantics(
+      validBackup({ payers: [validPayer()], students: [], lessons: [] }),
+    );
+    expect(invoiceStudentRef).toContainEqual(expect.stringContaining('student neexistuje'));
+  });
+
+  it('rejects invalid lesson hours', () => {
+    expect(validateBackupSemantics(validBackup({ lessons: [validLesson({ hours: '0' })] }))).toContainEqual(
+      expect.stringContaining('Počet hodin musí být větší než 0'),
+    );
+    expect(validateBackupSemantics(validBackup({ lessons: [validLesson({ hours: '9' })] }))).toContainEqual(
+      expect.stringContaining('nejvýše 8 hodin'),
+    );
+  });
+
+  it('rejects invalid settings, payers and snapshots', () => {
+    const backup = validBackup({
+      settings: validSettings({ name: '' }),
+      payers: [validPayer({ postalCode: '1' })],
+      invoices: [issuedInvoice({ buyer: null, studentName: null })],
+    });
+    const errors = validateBackupSemantics(backup);
+    expect(errors.some((message) => message.startsWith('Nastavení'))).toBe(true);
+    expect(errors.some((message) => message.startsWith('Odběratel'))).toBe(true);
+    expect(errors.some((message) => message.includes('snapshot odběratele'))).toBe(true);
+    expect(errors.some((message) => message.includes('jméno studenta'))).toBe(true);
+  });
+});

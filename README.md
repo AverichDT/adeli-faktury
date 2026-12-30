@@ -1,0 +1,208 @@
+# Faktury – Adéla
+
+Lokální česká aplikace pro vystavování faktur za výuku anglického jazyka a evidenci odučených lekcí. Běží jen ve vašem počítači a v prohlížeči – nikam se neodesílá žádný backend, databáze ani faktura. Všechna data (nastavení dodavatele, odběratelé, studenti, lekce, koncepty, vystavené i stornované faktury) jsou uložená v IndexedDB přímo v profilu vašeho prohlížeče.
+
+Aplikace je určená pro **neplátce DPH**: na fakturách je vždy uvedeno „Dodavatel není plátcem DPH.“, nepočítá se DPH a nikde se nepoužívá označení „Daňový doklad“.
+
+---
+
+## Co aplikace umí
+
+- **Nastavení dodavatele** – jméno, adresa, nepovinné IČO/DIČ, e-mail, telefon, číslo účtu a IBAN, výchozí splatnost, výchozí jednotka, číslování faktur a volitelné logo.
+- **Odběratelé** – kdo faktury hradí (rodiče, firmy i studenti, kteří platí sami). Seznam s vyhledáváním, přidání, úprava, archivace a obnovení, historie faktur a přehled studentů, které odběratel hradí. Archivovaný odběratel se nenabízí u nové faktury ani u nového studenta, jeho údaje a historie zůstávají zachované.
+- **Studenti** – komu probíhá výuka. U každého studenta lze vybrat výchozího odběratele, nebo ho rovnou vytvořit (student hradí sám – jméno se převezme ze studenta, nebo hradí jiná osoba). Seznam s hledáním, archivace a obnovení. Archivovaný student se nezobrazuje v přehledu Výuka ani v nabídce u nových faktur; jeho zůstatek, lekce a historie zůstávají.
+- **Výuka (evidence hodin)** – přehled aktivních studentů a jejich zbývajících hodin. Zbývající hodiny = součet množství všech položek na **vystavených** fakturách studenta mínus součet odučených lekcí. Koncepty ani stornované faktury se nepočítají. Záporný zůstatek je povolený a zobrazí se červeně jako „přečerpáno“. Studenti, které hradí stejný odběratel, mají každý vlastní zůstatek.
+- **Lekce** – v kartě studenta lze zapsat odučenou lekci (výchozí 1 h, krokování po 0,5 h, volitelný vstup, max. 8 h na lekci) a omylem zapsanou lekci odebrat (s potvrzením). V přehledu Výuka je rychlé tlačítko „+1 h“.
+- **Faktury** – koncept (lze upravit nebo smazat) → vystavená faktura (neměnná, s jedinečným pořadovým číslem a uloženým snímkem údajů) → stornovaná faktura (číslo zůstává, PDF má vodoznak STORNOVÁNO a nemá QR platbu).
+  - U faktury se vybírá **student** (komu se učilo) a **odběratel** (kdo hradí). Při výběru studenta se předvyplní jeho výchozí odběratel, u konkrétní faktury ho lze změnit.
+  - Student se na fakturu vytiskne jako „Za studenta: …“ jen tehdy, když se jeho jméno liší od jména odběratele (student hradí sám → řádek se nevytiskne).
+  - Oba údaje se ukládají jako snímek při vystavení, pozdější změny v kartách je nemění.
+- **„Vytvořit podobnou fakturu“** – z vystavené nebo stornované faktury vytvoří nový koncept s novými daty vystavení a splatnosti.
+- **PDF na A4** – česká diakritika (vestavěný font Source Sans 3), vybíratelný text, číslo faktury, data, údaje dodavatele a odběratele, případně řádek „Za studenta“, tabulka položek, celková částka, platební údaje, QR Platba u převodu na účet, volitelné logo, více stránek s opakovanou hlavičkou a čísly stránek.
+- **Náhled před vystavením** – vodoznak KONCEPT, bez konečného čísla a bez QR platby.
+- **QR Platba (SPD)** – generuje se jen u převodu na účet a jen z českého IBAN. Variabilní symbol se předvyplní z čísla faktury (lze zadat ručně).
+- **E-mailová šablona** – tlačítko E-mail otevře okno s příjemcem (e-mail odběratele), předmětem a textem; tlačítko „Otevřít e-mailového klienta“ spustí `mailto:`. PDF se stahuje zvlášť a přikládá se ručně – aplikace e-maily sama neodesílá.
+- **Tisk** – „Otevřít pro tisk“ otevře PDF v novém panelu prohlížeče.
+- **Záloha a obnova** – export všech dat do souboru JSON (verze 2: nastavení, odběratelé, studenti, lekce, faktury) a import, který po potvrzení nahradí všechna data v aktuálním prohlížeči.
+- **Denní používání offline** – po prvním spuštění funguje aplikace bez připojení k internetu.
+
+---
+
+## Požadavky
+
+- Windows 10 nebo novější.
+- [Node.js 22](https://nodejs.org) nebo novější (stačí nainstalovat standardně, bez dalšího nastavení).
+- Moderní prohlížeč (Chrome, Edge, Firefox).
+- Při úplně prvním spuštění připojení k internetu (stažení závislostí a sestavení aplikace). Poté už internet není potřeba.
+
+---
+
+## První spuštění
+
+1. Dvakrát klikněte na **`start.cmd`** ve složce projektu.
+2. Při úplně prvním spuštění se nainstalují závislosti (`npm install`) a aplikace se sestaví (`npm run build`). Může to trvat několik desítek sekund až minut. Skript sám otevře prohlížeč na adrese **<http://127.0.0.1:47821>**.
+3. Aplikace vás přivítá průvodcem **„Začněme nastavením dodavatele“**. Vyplňte jméno, adresu a číslo účtu (IBAN se dopočítá sám) a uložte nastavení. Tím se dostanete na přehled faktur.
+4. Pokud už máte zálohu z dřívějška, klikněte v úvodním okně na **„Mám zálohu – obnovit data“** a vyberte soubor JSON. Data se obnoví a aplikace přejde na přehled faktur.
+
+Okno s běžícím serverem nechte otevřené. Aplikaci ukončíte klávesami `Ctrl+C` v tomto okně nebo zavřením okna. Data v prohlížeči tím nezmizí.
+
+### Co dělá `start.cmd`
+
+- Zkontroluje, zda je nainstalovaný Node.js (jinak zobrazí českou chybu).
+- Pokud chybí složka `node_modules`, spustí `npm install`.
+- Spustí `node scripts/serve.mjs --ensure-build`, který v případě potřeby sám přebuduje aplikaci (např. po aktualizaci zdrojových souborů) a spustí lokální statický server.
+- Když aplikace už běží (na stejném portu odpovídá aplikace Faktury), **nejsou spuštěné dvě instance** – jen se znovu otevře prohlížeč s již běžící aplikací.
+- Když port 47821 používá jiný program, skript zobrazí českou chybu a skončí. Data v prohlížeči zůstávají nedotčená.
+
+> **Důležité:** Data jsou vázaná na přesnou adresu `http://127.0.0.1:47821`. Kdybyste aplikaci otevřeli na jiném portu (např. přes `npm run dev`), uvidíte prázdnou databázi – nejde o ztrátu dat, jen o jiný původ (origin) v prohlížeči.
+
+---
+
+## Online verze (GitHub Pages)
+
+Aplikaci lze zdarma provozovat i na internetu přes **GitHub Pages** – repozitář <https://github.com/AverichDT/adeli-faktury>, adresa **<https://averichdt.github.io/adeli-faktury/>**.
+
+- Online verze je stejná statická aplikace bez backendu. Data se ukládají jen do IndexedDB v prohlížeči, ve kterém aplikaci otevřete – každý návštěvník má vlastní data, nic se nikam neodesílá.
+- Online adresa je jiný původ (origin) než lokální `http://127.0.0.1:47821`, takže data z lokálního `start.cmd` a z online verze se automaticky nesdílejí. Přeneste je pomocí **Nastavení → Stáhnout zálohu** a **Obnovit ze zálohy**.
+- GitHub Pages vyžadují veřejný repozitář (zdarma). Zdrojové soubory jsou tedy veřejné; fakturační data ani zálohy se do repozitáře neukládají.
+- Nasazení zajišťuje GitHub Actions (`.github/workflows/deploy.yml`): při každém pushi do větve `main` (nebo ručním spuštění) proběhne typová kontrola, lint, unit testy a build s `VITE_BASE=/adeli-faktury/`; výsledek se nasadí na Pages. Pro přímé odkazy (např. `/adeli-faktury/faktury/…`) workflow kopíruje `index.html` do `404.html`.
+- Lokální spuštění přes `start.cmd` se nemění – build bez `VITE_BASE` používá kořen `/`.
+
+---
+
+## Denní použití
+
+1. Spusťte `start.cmd` (nebo nechte okno se serverem otevřené a aplikaci jen otevřete v prohlížeči).
+2. **Odběratelé → Nový odběratel** – zadejte, kdo faktury hradí (jméno, adresa, nepovinně IČO/DIČ, e-mail, telefon).
+3. **Studenti → Nový student** – zadejte jméno studenta a zvolte výchozího odběratele:
+   - existující odběratel ze seznamu,
+   - „Student hradí sám – vytvořit odběratele“ (jméno odběratele se převezme ze studenta, dokud ho ručně nezměníte),
+   - „Hradí jiná osoba – vytvořit odběratele“,
+   - nebo „Zatím neurčeno“ (odběratele lze doplnit později v kartě studenta tlačítkem „Vytvořit odběratele ze studenta“).
+4. **Faktury → Nová faktura**:
+   - vyberte studenta (nebo ho přidejte tlačítkem „Nový student“ přímo v editoru) – výchozí odběratel studenta se předvyplní,
+   - v případě potřeby vyberte jiného odběratele (nebo ho přidejte tlačítkem „Nový odběratel“; při vybraném studentovi nabídne tlačítko „Student hradí sám – převzít jméno“),
+   - vyplňte datum vystavení (splatnost se dopočítá jako vystavení + výchozí počet dní; ruční změna splatnosti zůstane zachovaná, tlačítko „Vrátit výchozí“ vrátí automatický výpočet; zkratka „Konec měsíce“ nastaví poslední den měsíce),
+   - vyberte způsob platby (převod na účet / hotově – u hotovosti se nevypisují platební údaje ani QR),
+   - přidejte položky (popis, množství, jednotka, cena za jednotku); částky se počítají v haléřích, bez zaokrouhlovacích chyb,
+   - případně upravte variabilní symbol (číslice, max. 10) a poznámku.
+5. **Náhled PDF** zobrazí koncept s vodoznakem KONCEPT. **Uložit koncept** ho uloží do archivu jako rozpracovaný. **Vystavit fakturu** po potvrzení přidělí jedinečné číslo a fakturu už nelze měnit.
+6. Na detailu vystavené faktury můžete:
+   - **Stáhnout PDF** (soubor `Faktura-<číslo>.pdf`),
+   - **Otevřít pro tisk**,
+   - **E-mail** – zkopírovat text a otevřít e-mailového klienta; PDF přiložte ručně,
+   - **Vytvořit podobnou fakturu** – nový koncept s dalším číslem,
+   - **Stornovat fakturu** – volitelně s interní poznámkou (do PDF se nedostane). Číslo zůstává, PDF dostane vodoznak STORNOVÁNO a přijde o QR platbu. Stornovaná faktura se také odečte ze zůstatku hodin studenta.
+7. **Výuka** – přehled aktivních studentů: zbývající hodiny, nafakturováno, odučeno, poslední lekce a rychlé „+1 h“. V kartě studenta (Studenti → student) najdete kartu „Výuka a zbývající hodiny“ s podrobným zápisem lekcí (1 h, krok 0,5 h, max. 8 h) a odebíráním omylem zapsaných lekcí.
+8. Před opuštěním rozpracované faktury se aplikace zeptá, zda ji opravdu chcete opustit (u zavření karty prohlížeče upozorní standardní hláška prohlížeče).
+
+### Výpočet zbývajících hodin
+
+- **Nafakturováno** = součet množství **všech** položek (řádků) na vystavených fakturách daného studenta. Nerozhoduje jednotka ani popis položky.
+- **Odučeno** = součet hodin všech zapsaných lekcí studenta.
+- **Zbývá** = nafakturováno − odučeno. Může být záporné → zobrazí se červeně s označením „přečerpáno“.
+- Koncepty a stornované faktury přispívají 0. Stornování faktury tedy hodiny odebere, odebrání lekce je naopak vrátí.
+- Zůstatek je vždy dopočítaný z dat, nikde se neukládá. Odběratel do výpočtu nevstupuje – sourozenci se stejným odběratelem mají oddělené zůstatky.
+- Archivovaný student se v přehledu Výuka nezobrazuje a jeho zůstatek se do celkových součtů nezapočítává; v jeho kartě zůstává vidět a lekce lze dál odebírat.
+
+### Číslování faktur
+
+- Výchozí formát `{ROK}{PORADI}` s třímístným pořadím a každoročním resetem → první faktura v roce 2026 má číslo `2026001`, další `2026002` atd.
+- Formát, počet číslic i další pořadové číslo lze změnit v **Nastavení**. Použitá čísla se nikdy nepřidělí dvakrát – pokud by další číslo kolidovalo s existující fakturou, aplikace ho přeskočí.
+- Čísla vystavených a stornovaných faktur se znovu nepoužívají. Stornováním se číslo neuvolní.
+- Koncept číslo ještě nemá; číslo se přidělí až při vystavení (náhled čísla je vidět v editoru).
+
+### Peníze a DPH
+
+- Jediná měna je **CZK**, částky se zobrazují česky (`1 234,50 Kč`).
+- Aplikace je pro **neplátce DPH** – žádné výpočty DPH neprovádí a daňové doklady nevystavuje.
+
+---
+
+## Data, záloha a obnova
+
+- Data jsou uložená **jen v tomto prohlížeči** (IndexedDB) na tomto počítači. Nesynchronizují se mezi prohlížeči ani počítači.
+- **Zálohu dělejte pravidelně** (a vždy před vymazáním dat prohlížeče, změnou prohlížeče nebo reinstalací Windows): **Nastavení → Stáhnout zálohu** uloží soubor `faktury-zaloha-RRRR-MM-DD.json` obsahující nastavení, odběratele, studenty, lekce, faktury i datum poslední zálohy.
+- **Obnova:** **Nastavení → Obnovit ze zálohy** (nebo na úvodní stránce prvního spuštění „Mám zálohu – obnovit data“). Po výběru souboru se zobrazí potvrzení s počty odběratelů, studentů, lekcí a faktur; obnova **nahradí všechna stávající data** v tomto prohlížeči. Obnovit lze jen platný soubor zálohy této aplikace (verze 2).
+- Data zůstávají zachovaná i po zavření prohlížeče, restartu počítače nebo znovuspuštění `start.cmd`. Prohlížeč ale může data smazat při vymazání „dat stránek“ / „cookies a další data webů“ – proto zálohujte.
+- Při použití jiného prohlížeče nebo jiného uživatelského profilu budou data prázdná; přeneste je pomocí zálohy a obnovy.
+
+---
+
+## Řešení potíží
+
+| Problém | Co s tím |
+| --- | --- |
+| Po dvojkliku na `start.cmd` se objeví „Node.js není nainstalovaný“ | Nainstalujte Node.js 22+ z <https://nodejs.org> a spusťte `start.cmd` znovu. |
+| „Port 47821 už používá jiný program“ | Ukončete program, který port blokuje (často jiný vývojový server), nebo restartujte počítač. Data faktur tím nejsou dotčena. |
+| Aplikace se otevře, ale je prázdná | Zkontrolujte adresu v prohlížeči – musí to být přesně `http://127.0.0.1:47821`. Jiný port = jiný původ = prázdná databáze. Zkontrolujte také, zda používáte stejný prohlížeč a profil. |
+| Chybí PDF nebo se nezobrazí náhled | Zavřete a znovu otevřete fakturu, případně obnovte stránku. PDF lze vždy stáhnout tlačítkem „Stáhnout PDF“. |
+| Chci aplikaci aktualizovat | Nahraďte soubory ve složce projektu (mimo `node_modules` a `dist`) a spusťte `start.cmd` – aplikace se sama přebuduje. Data v prohlížeči zůstávají. |
+| Chci začít s čistým prohlížečem | V prohlížeči vymažte data webu `127.0.0.1:47821` (nejdřív si stáhněte zálohu!). |
+
+---
+
+## Vývoj a testy
+
+```powershell
+npm install            # instalace závislostí
+npm run dev            # vývojový server Vite (jiný port/origin než start.cmd!)
+npm run build          # typová kontrola + produkční build do dist/
+npm run start          # spuštění lokálního serveru (stejné jako start.cmd bez kontroly Node)
+npm run typecheck      # tsc --noEmit
+npm run lint           # ESLint
+npm run test           # unit testy (Vitest)
+npm run test:e2e       # E2E testy (Playwright, Chromium)
+npm run verify         # typecheck + lint + unit testy + build
+```
+
+Před prvním spuštěním E2E testů je potřeba jednou nainstalovat prohlížeč Chromium pro Playwright:
+
+```powershell
+npx playwright install chromium
+```
+
+E2E testy spustí vlastní server na portu 47822 (`node scripts/serve.mjs --ensure-build --no-open --port 47822`), takže nekolidují s běžící aplikací na portu 47821. Testy pokrývají kompletní scénáře:
+
+- první spuštění a nastavení dodavatele,
+- založení odběratele a studenta (včetně vazeb student → odběratel, rychlého přidání z editoru, archivace, obnovení a historie),
+- koncept, validace, ruční splatnost, náhled PDF s vodoznakem KONCEPT,
+- vystavení faktury a přidělení jedinečného čísla,
+- stažení PDF a kontrolu textu (česká diakritika, částky, data, „Dodavatel není plátcem DPH.“, QR platba, řádek „Za studenta“ jen při rozdílném jméně),
+- e-mailovou šablonu (`mailto:`),
+- storno (číslo zůstává, vodoznak STORNOVÁNO, PDF bez QR),
+- „Vytvořit podobnou fakturu“ a další jedinečné číslo,
+- hotovostní fakturu bez QR a bez platebních údajů,
+- výuku: hodiny ze všech řádků vystavených faktur, rychlé „+1 h“, krokování lekcí, přečerpání (záporný zůstatek), odebírání lekcí, vliv storna a konceptů, archivaci studenta,
+- zálohu (verze 2) a obnovu v čistém profilu prohlížeče,
+- zachování dat po zavření a znovuotevření prohlížeče (restart prohlížeče se stejným profilem).
+
+### Struktura projektu
+
+```
+start.cmd                    jedno kliknutí: příprava, build, server, prohlížeč
+scripts/serve.mjs            lokální statický server, health endpoint, kontrola portu, --ensure-build
+src/
+  app/                       router, layout, chybové stránky
+  assets/fonts/              Source Sans 3 (TTF) + licence OFL
+  components/                Modal, Toast, sdílené UI prvky
+  data/                      Dexie databáze, repozitáře, hooks
+  domain/                    čistá logika: peníze, data, číslování, validace, výuka/hodiny, banka/IBAN, SPD/QR, e-mail, záloha
+  features/                  stránky: faktury, výuka, studenti, odběratelé, nastavení
+  lib/                       stahování souborů, navigační pomocníci
+  pdf/                       generování PDF (@react-pdf/renderer), stránkování, vodoznaky
+  styles.css                 celý vzhled aplikace
+tests/
+  helpers/pdf.ts             extrakce textu z PDF (pdfjs-dist) pro testy
+  e2e/                       Playwright scénáře
+```
+
+### Technologie
+
+React 19, TypeScript (strict), Vite 7, React Router 7, Dexie 4 (IndexedDB), react-hook-form, zod, decimal.js, date-fns, @react-pdf/renderer, qrcode. Testy: Vitest + Testing Library + fake-indexeddb, Playwright + pdfjs-dist.
+
+---
+
+## Upozornění
+
+Aplikace je nástroj pro vystavování faktur neplátce DPH a neposkytuje právní ani daňové poradenství. Podobu faktur, číslování, lhůty splatnosti, údaje o osobě a náležitosti dokladů si před ostrým použitím zkontrolujte (ideálně s účetním) podle aktuální právní úpravy. Data jsou uložená pouze lokálně v prohlížeči – za jejich zálohování odpovídá uživatel.
