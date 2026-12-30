@@ -8,6 +8,13 @@
 
 export const GMAIL_CLIENT_ID_STORAGE_KEY = 'adeli.gmail.clientId';
 
+/**
+ * Default public OAuth client ID of the app (not a secret). It can be
+ * overridden at build time via VITE_GOOGLE_CLIENT_ID or in Settings.
+ */
+export const DEFAULT_GMAIL_CLIENT_ID =
+  '877651899677-rih9r9fpplnipdkvaosporkq085r9cb1.apps.googleusercontent.com';
+
 const CLIENT_ID_PATTERN = /^\d+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/;
 
 export function isValidGmailClientId(value: string): boolean {
@@ -27,9 +34,9 @@ export function getStoredGmailClientId(): string {
   }
 }
 
-/** Effective client ID: user override from Settings, else build-time env value. */
+/** Effective client ID: user override from Settings, else env value, else built-in default. */
 export function getGmailClientId(): string {
-  return getStoredGmailClientId() || getEnvGmailClientId();
+  return getStoredGmailClientId() || getEnvGmailClientId() || DEFAULT_GMAIL_CLIENT_ID;
 }
 
 /** Saves an override; pass null/empty to remove it (falling back to env, if any). */

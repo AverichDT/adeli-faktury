@@ -67,7 +67,7 @@ Aplikace je zdarma dostupná na adrese **<https://adeli-faktury.netlify.app/>** 
 - Repozitář je veřejný (zdarma); fakturační data ani zálohy se do repozitáře neukládají.
 - Netlify je propojené s repozitářem přes GitHub: každý push do větve `main` automaticky spustí build (`npm run build`) a publikuje `dist/`; pull requesty dostávají náhledová nasazení. Konfigurace je v `netlify.toml` (Node 22, build, SPA přesměrování `/*` → `/index.html`).
 - Volitelná alternativa: **`npm run deploy:pages`** (`scripts/deploy-pages.mjs`) sestaví aplikaci s `VITE_BASE=/adeli-faktury/`, přidá `404.html` jako SPA fallback a odešle výsledek do větve `gh-pages` pro GitHub Pages (v nastavení repozitáře pak stačí zapnout Pages → „Deploy from a branch“ → `gh-pages` / `(root)`). Tato cesta potřebuje funkční GitHub Actions – v prosinci 2026 GitHub běžce pro tento repozitář nepřiděloval, proto je hlavní hosting Netlify.
-- Lokální spuštění přes `start.cmd` se nemění – build bez `VITE_BASE` používá kořen `/` (proto na Netlify funguje výchozí konfigurace bez dalšího nastavení). Volitelně lze Google OAuth Client ID pro Gmail předat při buildu proměnnou prostředí `VITE_GOOGLE_CLIENT_ID` (viz `.env.example`); nastavit ho lze i přímo v aplikaci.
+- Lokální spuštění přes `start.cmd` se nemění – build bez `VITE_BASE` používá kořen `/` (proto na Netlify funguje výchozí konfigurace bez dalšího nastavení). Aplikace obsahuje výchozí Google OAuth Client ID pro Gmail; volitelně ho lze přepsat při buildu proměnnou prostředí `VITE_GOOGLE_CLIENT_ID` (viz `.env.example`) nebo přímo v aplikaci.
 
 ---
 
@@ -77,13 +77,20 @@ Aplikace umí odeslat fakturu přímo z detailu vystavené faktury tlačítkem *
 
 ### Co je potřeba nastavit
 
-1. V **Google Cloud Console** (`console.cloud.google.com`) vytvořte nebo vyberte projekt a v **APIs & Services → Library** zapněte **Gmail API**.
-2. V **Google Auth Platform → Audience** (dříve OAuth consent screen) zvolte typ **External**, aplikaci ponechte v režimu **Testing** a v **Test users** přidejte svůj Gmail. Pro osobní používání to stačí – Google při přihlášení zobrazí standardní upozornění, že aplikace není ověřená (pokračujte přes „Advanced → Continue“). Pro veřejné zpřístupnění dalším uživatelům by bylo potřeba ověření citlivého rozsahu `gmail.send` u Googlu.
-3. V **Google Auth Platform → Clients → Create client** zvolte typ **Web application** a do **Authorized JavaScript origins** přidejte přesnou adresu, na které aplikaci používáte (bez cesty za doménou):
+Aplikace už obsahuje výchozí veřejný Google OAuth Client ID
+(`877651899677-rih9r9fpplnipdkvaosporkq085r9cb1.apps.googleusercontent.com`), takže v ní obvykle nemusíte nic
+vyplňovat – stačí v Google Cloud projektu, ke kterému Client ID patří, nastavit níže uvedené a kliknout na
+**Připojit Gmail**. Vlastní Client ID z jiného projektu lze volitelně vložit v **Nastavení → Odesílání e-mailů
+přes Gmail** (do `localStorage` daného prohlížeče) nebo dodat při buildu proměnnou `VITE_GOOGLE_CLIENT_ID`
+(např. v Netlify Environment variables nebo v lokálním `.env.local`).
+
+1. V **Google Cloud Console** (`console.cloud.google.com`) vyberte projekt, ke kterému Client ID patří, a v **APIs & Services → Library** zapněte **Gmail API**.
+2. V **Google Auth Platform → Audience** (dříve OAuth consent screen) zvolte typ **External**, aplikaci ponechte v režimu **Testing** a v **Test users** přidejte Gmail účty, ze kterých se mají faktury odesílat. Pro osobní používání to stačí – Google při přihlášení zobrazí standardní upozornění, že aplikace není ověřená (pokračujte přes „Advanced → Continue“). Pro veřejné zpřístupnění dalším uživatelům by bylo potřeba ověření citlivého rozsahu `gmail.send` u Googlu.
+3. V **Google Auth Platform → Clients** otevřete příslušný OAuth klient typu **Web application** (nebo vytvořte nový) a do **Authorized JavaScript origins** přidejte přesnou adresu, na které aplikaci používáte (bez cesty za doménou):
    - lokálně `http://127.0.0.1:47821`,
    - online `https://adeli-faktury.netlify.app`,
    - případně adresu vývojového serveru (`npm run dev`).
-4. Zkopírujte vzniklé **Client ID** (končí na `.apps.googleusercontent.com`) a vložte ho v aplikaci do **Nastavení → Odesílání e-mailů přes Gmail**. Client ID je veřejný identifikátor, není to tajný klíč; ukládá se pouze do `localStorage` daného prohlížeče. Alternativně ho lze dodat při buildu proměnnou `VITE_GOOGLE_CLIENT_ID` (např. v Netlify Environment variables nebo v lokálním `.env.local`).
+4. Pokud používáte výchozí Client ID, pole v Nastavení neměňte. Pro vlastní projekt zkopírujte vzniklé **Client ID** (končí na `.apps.googleusercontent.com`), přepište jím výchozí hodnotu v **Nastavení → Odesílání e-mailů přes Gmail** a klikněte na **Uložit Client ID**. Client ID je veřejný identifikátor, není to tajný klíč.
 5. Klikněte na **Připojit Gmail** a přihlaste se účtem Google, ze kterého se mají faktury odesílat. Stejné přihlášení se nabídne i při prvním odesílání faktury.
 
 ### Jak to funguje a na co si dát pozor

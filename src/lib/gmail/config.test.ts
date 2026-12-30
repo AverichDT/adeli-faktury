@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_GMAIL_CLIENT_ID,
   GMAIL_CLIENT_ID_STORAGE_KEY,
   getEnvGmailClientId,
   getGmailClientId,
@@ -23,12 +24,19 @@ afterEach(() => {
 
 describe('Gmail client ID configuration', () => {
   it('validates the usual Google OAuth web client ID format', () => {
+    expect(isValidGmailClientId(DEFAULT_GMAIL_CLIENT_ID)).toBe(true);
     expect(isValidGmailClientId(ENV_ID)).toBe(true);
     expect(isValidGmailClientId(`  ${USER_ID}  `)).toBe(true);
     expect(isValidGmailClientId('')).toBe(false);
     expect(isValidGmailClientId('not-a-client-id')).toBe(false);
     expect(isValidGmailClientId('abc.apps.googleusercontent.com')).toBe(false);
     expect(isValidGmailClientId('123-abc.example.com')).toBe(false);
+  });
+
+  it('falls back to the built-in default client ID when nothing is stored or set in env', () => {
+    expect(getEnvGmailClientId()).toBe('');
+    expect(getStoredGmailClientId()).toBe('');
+    expect(getGmailClientId()).toBe(DEFAULT_GMAIL_CLIENT_ID);
   });
 
   it('uses the build-time VITE_GOOGLE_CLIENT_ID when nothing is stored', () => {
@@ -38,7 +46,7 @@ describe('Gmail client ID configuration', () => {
     expect(getGmailClientId()).toBe(ENV_ID);
   });
 
-  it('prefers the client ID saved from Settings over the build-time value', () => {
+  it('prefers the client ID saved from Settings over env and the default', () => {
     vi.stubEnv('VITE_GOOGLE_CLIENT_ID', ENV_ID);
     saveGmailClientId(USER_ID);
     expect(window.localStorage.getItem(GMAIL_CLIENT_ID_STORAGE_KEY)).toBe(USER_ID);
@@ -49,9 +57,10 @@ describe('Gmail client ID configuration', () => {
     expect(getGmailClientId()).toBe(ENV_ID);
   });
 
-  it('returns an empty string when neither source is configured', () => {
-    expect(getGmailClientId()).toBe('');
+  it('falls back to the built-in default after clearing the override', () => {
+    saveGmailClientId(USER_ID);
+    expect(getGmailClientId()).toBe(USER_ID);
     saveGmailClientId('   ');
-    expect(getGmailClientId()).toBe('');
+    expect(getGmailClientId()).toBe(DEFAULT_GMAIL_CLIENT_ID);
   });
 });

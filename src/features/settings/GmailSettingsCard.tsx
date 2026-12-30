@@ -10,12 +10,17 @@ import {
   preloadGoogleIdentityServices,
 } from '../../lib/gmail/client';
 import {
+  DEFAULT_GMAIL_CLIENT_ID,
   getEnvGmailClientId,
   getGmailClientId,
   getStoredGmailClientId,
   isValidGmailClientId,
   saveGmailClientId,
 } from '../../lib/gmail/config';
+
+function displayedClientId(): string {
+  return getStoredGmailClientId() || getEnvGmailClientId() || DEFAULT_GMAIL_CLIENT_ID;
+}
 
 /**
  * Settings card for sending invoice e-mails through the Gmail API.
@@ -25,7 +30,7 @@ import {
 export function GmailSettingsCard() {
   const { notify } = useToast();
   const [savedClientId, setSavedClientId] = useState(() => getGmailClientId());
-  const [inputValue, setInputValue] = useState(() => getStoredGmailClientId() || getEnvGmailClientId());
+  const [inputValue, setInputValue] = useState(displayedClientId);
   const [clientIdError, setClientIdError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -58,7 +63,7 @@ export function GmailSettingsCard() {
       setConnectError(null);
     }
     setSavedClientId(effective);
-    setInputValue(getStoredGmailClientId() || getEnvGmailClientId());
+    setInputValue(displayedClientId());
     setClientIdError(null);
     notify(effective ? 'Google Client ID bylo uloženo.' : 'Google Client ID bylo odstraněno.');
   };
@@ -156,8 +161,9 @@ export function GmailSettingsCard() {
             </p>
           ) : (
             <p className="field-hint" id="gmail-client-id-hint">
-              Client ID není tajný klíč – identifikuje tuto aplikaci u Googlu. Můžete ho získat podle návodu
-              níže. Prázdné pole uložení odstraní (např. když je Client ID nastavené při sestavení aplikace).
+              Client ID není tajný klíč – identifikuje tuto aplikaci u Googlu. Výchozí hodnota už je vyplněná;
+              přepište ji jen vlastním Client ID z vlastního Google Cloud projektu. Prázdné pole vrátí výchozí
+              hodnotu.
             </p>
           )}
         </div>
@@ -187,8 +193,9 @@ export function GmailSettingsCard() {
             pokud používáte online verzi.
           </li>
           <li>
-            Zkopírujte vzniklé <strong>Client ID</strong> (končí na <code>.apps.googleusercontent.com</code>), vložte
-            ho do pole výše a klikněte na <strong>Uložit Client ID</strong>.
+            Aplikace už obsahuje výchozí <strong>Client ID</strong>. Pokud používáte vlastní Google Cloud projekt,
+            zkopírujte vzniklé Client ID (končí na <code>.apps.googleusercontent.com</code>), přepište jím hodnotu
+            v poli výše a klikněte na <strong>Uložit Client ID</strong>. Jinak pole neměňte.
           </li>
           <li>
             Klikněte na <strong>Připojit Gmail</strong> níže, přihlaste se svým účtem Google a potvrďte přístup

@@ -4,13 +4,12 @@ import {
   connectGmail,
   disconnectGmail,
   getCachedGmailAccount,
-  GMAIL_NOT_CONFIGURED_MESSAGE,
   GMAIL_OAUTH_SCOPES,
   GMAIL_USERINFO_URL,
   type GoogleOAuth2,
   type GoogleTokenResponse,
 } from './client';
-import { saveGmailClientId } from './config';
+import { DEFAULT_GMAIL_CLIENT_ID, saveGmailClientId } from './config';
 import { GMAIL_SEND_URL, sendInvoiceEmailViaGmail } from './sendInvoiceEmail';
 
 const CLIENT_ID = '123456789012-testclient.apps.googleusercontent.com';
@@ -92,17 +91,23 @@ afterEach(() => {
 });
 
 describe('Gmail sending', () => {
-  it('rejects with a clear message when no client ID is configured', async () => {
+  it('uses the built-in default client ID when no override or env value is present', async () => {
     saveGmailClientId(null);
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
+    const oauth = installOAuth();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL | Request, _init?: RequestInit) => {
+        if (String(url) === GMAIL_USERINFO_URL) return jsonResponse({ email: ACCOUNT_EMAIL });
+        return jsonResponse({ id: 'msg-default' });
+      }),
+    );
 
-    await expect(sendInvoiceEmailViaGmail(input())).rejects.toMatchObject({
-      name: 'GmailError',
-      code: 'not-configured',
-      message: GMAIL_NOT_CONFIGURED_MESSAGE,
+    await expect(sendInvoiceEmailViaGmail(input())).resolves.toEqual({
+      id: 'msg-default',
+      from: ACCOUNT_EMAIL,
     });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(oauth.configs[0].client_id).toBe(DEFAULT_GMAIL_CLIENT_ID);
   });
 
   it('authenticates with gmail.send, resolves the Gmail address and sends raw MIME with the PDF attached', async () => {

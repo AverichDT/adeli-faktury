@@ -11,6 +11,7 @@ import {
   navTo,
 } from './helpers';
 
+const DEFAULT_CLIENT_ID = '877651899677-rih9r9fpplnipdkvaosporkq085r9cb1.apps.googleusercontent.com';
 const CLIENT_ID = '123456789012-e2eclient.apps.googleusercontent.com';
 const GMAIL_ADDRESS = 'adela.e2e@gmail.com';
 const ACCESS_TOKEN = 'e2e-access-token';
@@ -143,12 +144,12 @@ test('Gmail: nastavení Client ID, připojení účtu a odeslání faktury s PDF
   const gmailCard = page.locator('#gmail');
   await expect(gmailCard).toBeVisible();
   await expect(gmailCard.getByTestId('gmail-origin')).toHaveText('http://127.0.0.1:47822');
-  await expect(gmailCard.getByTestId('gmail-connect')).toBeDisabled();
+  await expect(gmailCard.locator('#gmail-client-id')).toHaveValue(DEFAULT_CLIENT_ID);
+  await expect(gmailCard.getByTestId('gmail-connect')).toBeEnabled();
 
   await gmailCard.locator('#gmail-client-id').fill('nespravny-client-id');
   await gmailCard.getByRole('button', { name: 'Uložit Client ID' }).click();
   await expect(gmailCard.locator('#gmail-client-id-error')).toContainText('apps.googleusercontent.com');
-  await expect(gmailCard.getByTestId('gmail-connect')).toBeDisabled();
 
   await gmailCard.locator('#gmail-client-id').fill(CLIENT_ID);
   await gmailCard.getByRole('button', { name: 'Uložit Client ID' }).click();
