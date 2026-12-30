@@ -328,10 +328,7 @@ export function InvoicesPage() {
                   </button>
                 </div>
               </div>
-              <p className="bulk-bar-hint">
-                Při stahování více souborů se prohlížeč může poprvé zeptat, zda má stahování více souborů povolit.
-                Koncepty nelze hromadně stahovat ani označit jako zaplacené.
-              </p>
+              <p className="bulk-bar-hint">Koncepty nelze hromadně stahovat ani označit jako zaplacené.</p>
             </div>
           ) : null}
 
