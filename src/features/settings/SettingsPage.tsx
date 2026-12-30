@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Building2,
   CalendarClock,
@@ -31,6 +31,7 @@ import type { SupplierSettings } from '../../domain/types';
 import { validateSupplierSettings } from '../../domain/validation';
 import { Alert, Field, LoadingBlock } from '../../components/ui';
 import { useToast } from '../../components/Toast';
+import { GmailSettingsCard } from './GmailSettingsCard';
 import { SettingsBackupCard } from './SettingsBackupCard';
 
 /* ------------------------------------------------------------------ */
@@ -49,8 +50,17 @@ type SettingsErrors = Record<string, string>;
 
 function SettingsContent({ settings }: { settings: SupplierSettings | null }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { notify } = useToast();
+
+  useEffect(() => {
+    if (location.hash !== '#gmail') return;
+    const timer = window.setTimeout(() => {
+      document.getElementById('gmail')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [location.hash]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -292,7 +302,8 @@ function SettingsContent({ settings }: { settings: SupplierSettings | null }) {
             <h2 id="onboarding-title">Začněme nastavením dodavatele</h2>
             <p>
               Vyplňte své údaje, číslo účtu a číslování faktur. Potom už jen přidáte studenta s odběratelem a
-              vystavíte první fakturu. Vše běží jen ve vašem prohlížeči – nikam se nic neposílá.
+              vystavíte první fakturu. Data zůstávají jen ve vašem prohlížeči; přes internet se odesílají pouze
+              e-maily, které sami odešlete přes Gmail.
             </p>
             <ol className="onboarding-steps">
               <li>
@@ -795,6 +806,7 @@ function SettingsContent({ settings }: { settings: SupplierSettings | null }) {
       </form>
 
       <div className="settings-backup-wrap">
+        <GmailSettingsCard />
         <SettingsBackupCard fileInputRef={fileInputRef} />
       </div>
     </div>

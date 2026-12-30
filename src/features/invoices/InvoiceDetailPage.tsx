@@ -11,6 +11,7 @@ import {
   Mail,
   RefreshCw,
   Receipt,
+  Send,
 } from 'lucide-react';
 import { useInvoice } from '../../data/hooks';
 import { duplicateInvoiceAsDraft, voidInvoice } from '../../data/repositories';
@@ -21,6 +22,9 @@ import { calculateLineAmountHaler, formatMoney, formatPriceCs, formatQuantityCs 
 import type { Invoice } from '../../domain/types';
 import { createInvoicePdfBlob, openPdfInNewTab, downloadBlob } from '../../pdf/invoicePdf';
 import { pdfInputFromInvoice } from '../../pdf/types';
+import { preloadGoogleIdentityServices } from '../../lib/gmail/client';
+import { getGmailClientId } from '../../lib/gmail/config';
+import { sendInvoiceEmailViaGmail } from '../../lib/gmail/sendInvoiceEmail';
 import { Alert, EmptyState, LoadingBlock, StatusBadge } from '../../components/ui';
 import { ConfirmDialog, Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
@@ -169,6 +173,10 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
   /* ------------------------------ Email ----------------------------- */
 
   const [emailOpen, setEmailOpen] = useState(false);
+  const [emailSending, setEmailSending] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState<{ to: string } | null>(null);
+  const gmailConfigured = Boolean(getGmailClientId());
   const emailDraft = useMemo(
     () =>
       buildInvoiceEmailDraft({
@@ -188,6 +196,47 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
       notify('Text e-mailu byl zkopírován do schránky.');
     } catch {
       notify('Text se nepodařilo zkopírovat. Označte ho prosím myší a zkopírujte ručně.', 'error');
+    }
+  };
+
+  const openEmailDialog = () => {
+    setEmailError(null);
+    setEmailSent(null);
+    setEmailOpen(true);
+    if (gmailConfigured) preloadGoogleIdentityServices();
+  };
+
+  const closeEmailDialog = () => {
+    setEmailOpen(false);
+    setEmailError(null);
+  };
+
+  const handleSendGmail = async () => {
+    if (emailSending || pdfState.status !== 'ready') return;
+    setEmailError(null);
+    setEmailSent(null);
+    setEmailSending(true);
+    try {
+      await sendInvoiceEmailViaGmail({
+        to: emailDraft.to,
+        subject: emailDraft.subject,
+        body: emailDraft.body,
+        fromName: supplier?.name ?? '',
+        replyTo: supplier?.email ?? '',
+        attachment: {
+          fileName: buildPdfFileName(invoice.number),
+          blob: pdfState.blob,
+          contentType: 'application/pdf',
+        },
+      });
+      setEmailSent({ to: emailDraft.to });
+      notify(`E-mail s fakturou č. ${number} byl odeslán na ${emailDraft.to}.`);
+    } catch (error) {
+      const message = errorMessage(error, 'E-mail se nepodařilo odeslat přes Gmail.');
+      setEmailError(message);
+      notify(message, 'error');
+    } finally {
+      setEmailSending(false);
     }
   };
 
@@ -242,7 +291,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => setEmailOpen(true)}
+            onClick={openEmailDialog}
             disabled={!hasCustomerEmail}
             title={hasCustomerEmail ? undefined : 'Odběratel nemá vyplněný e-mail. Doplňte ho v jeho kartě.'}
           >
@@ -431,12 +480,12 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
       {/* E-mail modal ---------------------------------------------------- */}
       <Modal
         open={emailOpen}
-        onClose={() => setEmailOpen(false)}
+        onClose={closeEmailDialog}
         title={`E-mail k faktuře č. ${number}`}
         size="lg"
         footer={
           <>
-            <button type="button" className="btn btn-secondary" onClick={() => setEmailOpen(false)}>
+            <button type="button" className="btn btn-secondary" onClick={closeEmailDialog}>
               Zavřít
             </button>
             <button type="button" className="btn btn-secondary" onClick={handleCopyEmail}>
@@ -447,17 +496,48 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
               <Download size={16} aria-hidden="true" />
               Stáhnout PDF
             </button>
-            <a className="btn btn-primary" href={emailDraft.mailtoHref} data-testid="email-mailto-link">
-              <Mail size={16} aria-hidden="true" />
-              Otevřít e-mailového klienta
-            </a>
+            {gmailConfigured ? (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleSendGmail}
+                disabled={emailSending || pdfState.status !== 'ready'}
+                data-testid="email-gmail-send"
+              >
+                <Send size={16} aria-hidden="true" />
+                {emailSending ? 'Odesílám…' : emailSent ? 'Odeslat znovu přes Gmail' : 'Odeslat přes Gmail'}
+              </button>
+            ) : null}
           </>
         }
       >
-        <Alert tone="info" title="PDF přiložte ručně">
-          Aplikace e-maily neodesílá a neumí soubory přikládat. Nechte si otevřít e-mailového klienta tlačítkem níže,
-          a potom k němu přiložte PDF stažené tlačítkem „Stáhnout PDF“.
-        </Alert>
+        {gmailConfigured ? (
+          emailSent ? (
+            <Alert tone="success" title="E-mail byl odeslán">
+              Faktura byla odeslána přes Gmail na adresu <strong>{emailSent.to}</strong>.
+            </Alert>
+          ) : (
+            <Alert tone="info" title="Odeslání přes Gmail">
+              E-mail se odešle z přihlášeného Gmailu a PDF faktury se přiloží automaticky. Při prvním odeslání se
+              může otevřít přihlášení k účtu Google.
+            </Alert>
+          )
+        ) : (
+          <Alert tone="info" title="Gmail zatím není nastavený">
+            <p>
+              Pro odesílání e-mailů přímo z aplikace doplňte Google Client ID v{' '}
+              <Link to="/nastaveni#gmail" onClick={closeEmailDialog}>
+                Nastavení → Odesílání e-mailů přes Gmail
+              </Link>
+              .
+            </p>
+          </Alert>
+        )}
+        {emailError ? (
+          <Alert tone="danger" title="E-mail se nepodařilo odeslat">
+            {emailError}
+          </Alert>
+        ) : null}
         <dl className="email-preview">
           <dt>Komu</dt>
           <dd data-testid="email-to">{emailDraft.to}</dd>
