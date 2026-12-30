@@ -21,7 +21,6 @@ export interface InvoicePdfInput {
   studentName: string | null;
   issueDate: string;
   dueDate: string;
-  supplyDate: string;
   paymentMethod: PaymentMethod;
   variableSymbol: string;
   lines: InvoiceLine[];
@@ -43,7 +42,6 @@ export function pdfInputFromInvoice(invoice: Invoice): InvoicePdfInput {
     studentName: invoice.studentName,
     issueDate: invoice.issueDate,
     dueDate: invoice.dueDate,
-    supplyDate: invoice.supplyDate,
     paymentMethod: invoice.paymentMethod,
     variableSymbol: invoice.variableSymbol,
     lines: invoice.lines,

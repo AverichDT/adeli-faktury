@@ -54,7 +54,6 @@ function input(overrides: Partial<InvoicePdfInput> = {}): InvoicePdfInput {
     studentName: null,
     issueDate: '2026-12-30',
     dueDate: '2027-01-06',
-    supplyDate: '2026-12-30',
     paymentMethod: 'bank_transfer',
     variableSymbol: '2026001',
     lines: [
@@ -111,20 +110,24 @@ describe('InvoiceDocument PDF', () => {
     expect(text).toContain('110 00 Praha');
     expect(text).toContain('DATUM VYSTAVENÍ 30. 12. 2026');
     expect(text).toContain('DATUM SPLATNOSTI 6. 1. 2027');
-    expect(text).toContain('DATUM USKUTEČNĚNÍ PLNĚNÍ 30. 12. 2026');
+    expect(text).not.toContain('USKUTEČNĚNÍ PLNĚNÍ');
     expect(text).toContain('Převodem na účet');
     expect(text).toContain('Výuka anglického jazyka');
     expect(text).toContain('8 lekcí po 60 minutách');
     expect(text).toContain('2 800,00 Kč');
-    expect(text).toContain('Dodavatel není plátcem DPH.');
+    expect(text).toContain('Fyzická osoba zapsaná v živnostenském rejstříku. Neplátce DPH.');
+    expect(text).not.toContain('Dodavatel není plátcem DPH.');
+    expect(text).toContain('Vystavil: Mgr. Adéla Nováková');
+    expect(text).not.toContain('Strana');
     expect(text).toContain('PLATEBNÍ ÚDAJE');
     expect(text).toContain('19-2000145399/0800');
     expect(text).toContain('CZ6508000000192000145399');
     expect(text).toContain('QR PLATBA');
-    expect(text).toContain('Strana 1 z 1');
     expect(text).toContain('Děkuji za včasnou úhradu.');
     expect(text).toContain('Splatnost dne 6. 1. 2027');
     expect(text).not.toContain('Daňový doklad');
+    expect(text).not.toContain('JEDNOTKA');
+    expect(text).not.toContain('hodina');
   });
 
   it('marks a draft as KONCEPT without a final number, QR code or STORNOVÁNO', async () => {
@@ -151,6 +154,21 @@ describe('InvoiceDocument PDF', () => {
     expect(text).toContain('Tato faktura byla stornována dne 3. 1. 2027 a je neplatná.');
     expect(text).toContain('U stornované faktury neprovádějte úhradu.');
     expect(text).not.toContain('QR PLATBA');
+  });
+
+  it('marks a paid invoice as ZAPLACENO without QR, payment prompt or watermark', async () => {
+    const pdf = await render(input({ status: 'paid' }), true);
+    const extracted = await extractPdfText(pdf);
+    const text = squash(extracted.text);
+    expect(extracted.numPages).toBe(1);
+    expect(text).toContain('ZAPLACENO');
+    expect(text).toContain('Celkem zaplaceno');
+    expect(text).toContain('Faktura je zaplacena.');
+    expect(text).not.toContain('Celkem k úhradě');
+    expect(text).not.toContain('Splatnost dne');
+    expect(text).not.toContain('QR PLATBA');
+    expect(text).not.toContain('STORNOVÁNO');
+    expect(text).not.toContain('KONCEPT');
   });
 
   it('renders a cash invoice without payment box or QR placeholder', async () => {
@@ -200,9 +218,11 @@ describe('InvoiceDocument PDF', () => {
     expect(extracted.numPages).toBe(plan.length);
     for (let index = 0; index < extracted.pages.length; index += 1) {
       const pageText = squash(extracted.pages[index]);
-      expect(pageText).toContain(`Strana ${index + 1} z ${plan.length}`);
+      expect(pageText).toContain('Vystavil: Mgr. Adéla Nováková');
+      expect(pageText).not.toContain('Strana');
       expect(pageText).toContain('POPIS');
-      expect(pageText).toContain('Dodavatel není plátcem DPH.');
+      expect(pageText).not.toContain('JEDNOTKA');
+      expect(pageText).toContain('Fyzická osoba zapsaná v živnostenském rejstříku. Neplátce DPH.');
     }
     expect(squash(extracted.pages[0])).toContain('FAKTURA');
     expect(squash(extracted.pages[1])).toContain('FAKTURA č. 2026001');

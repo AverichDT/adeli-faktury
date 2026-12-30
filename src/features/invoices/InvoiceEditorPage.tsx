@@ -41,11 +41,15 @@ import { LIMITS } from '../../domain/constants';
 import { formatDateCs, addDaysIso, endOfMonthIso, todayIso } from '../../domain/dates';
 import { errorMessage, ValidationError } from '../../domain/errors';
 import {
+  applyPayerDefaultsToInitialLine,
   createDefaultInvoiceFormValues,
   invoiceToFormValues,
   isSupplierConfigured,
+  payerInvoiceDefaults,
   studentNameForInvoice,
+  type PayerInvoiceDefaults,
 } from '../../domain/invoice';
+import { isStudentActive, isStudentEnded } from '../../domain/students';
 import {
   calculateLineAmountHaler,
   calculateTotalHaler,
@@ -128,7 +132,7 @@ export function InvoiceEditorPage() {
   const requestedStudent = searchParams.get('student') ?? '';
   const requestedPayer = searchParams.get('odberatel') ?? '';
   const preselectedStudent =
-    students.find((student) => student.id === requestedStudent && student.archivedAt === null) ?? null;
+    students.find((student) => student.id === requestedStudent && isStudentActive(student)) ?? null;
 
   // ?student=<id> preselects the student and their active default payer;
   // ?odberatel=<id> preselects the payer on its own.
@@ -144,6 +148,8 @@ export function InvoiceEditorPage() {
     if (payer) preselectedPayerId = payer.id;
   }
 
+  const preselectedPayer = payers.find((payer) => payer.id === preselectedPayerId) ?? null;
+
   return (
     <InvoiceEditor
       key={editing?.id ?? 'new'}
@@ -154,6 +160,7 @@ export function InvoiceEditorPage() {
       existingNumbers={existingNumbers}
       preselectedStudentId={preselectedStudent?.id ?? ''}
       preselectedPayerId={preselectedPayerId}
+      preselectedPayerDefaults={payerInvoiceDefaults(preselectedPayer)}
     />
   );
 }
@@ -170,6 +177,7 @@ interface InvoiceEditorProps {
   existingNumbers: ReadonlySet<string>;
   preselectedStudentId: string;
   preselectedPayerId: string;
+  preselectedPayerDefaults: PayerInvoiceDefaults;
 }
 
 type BusyAction = 'draft' | 'issue' | null;
@@ -203,6 +211,7 @@ function InvoiceEditor({
   existingNumbers,
   preselectedStudentId,
   preselectedPayerId,
+  preselectedPayerDefaults,
 }: InvoiceEditorProps) {
   const navigate = useNavigate();
   const { notify } = useToast();
@@ -216,8 +225,9 @@ function InvoiceEditor({
         : createDefaultInvoiceFormValues(settings, {
             studentId: preselectedStudentId,
             payerId: preselectedPayerId,
+            payerDefaults: preselectedPayerDefaults,
           }),
-    [editingInvoice, settings, preselectedStudentId, preselectedPayerId],
+    [editingInvoice, settings, preselectedStudentId, preselectedPayerId, preselectedPayerDefaults],
   );
 
   const { register, control, watch, getValues, setValue, formState } = useForm<InvoiceFormValues>({
@@ -280,7 +290,6 @@ function InvoiceEditor({
       payerId: raw.payerId ?? '',
       issueDate: raw.issueDate ?? '',
       dueDate: raw.dueDate ?? '',
-      supplyDate: raw.supplyDate ?? '',
       dueDateIsManual: Boolean(raw.dueDateIsManual),
       paymentMethod: raw.paymentMethod === 'cash' ? 'cash' : 'bank_transfer',
       variableSymbol: raw.paymentMethod === 'cash' ? '' : raw.variableSymbol ?? '',
@@ -303,15 +312,11 @@ function InvoiceEditor({
   const defaultDueDate = values.issueDate ? addDaysIso(values.issueDate, defaultDueDays) : '';
 
   const handleIssueDateChange = (raw: string) => {
-    const previousIssue = getValues('issueDate');
     setValue('issueDate', raw, { shouldDirty: true });
     if (!getValues('dueDateIsManual')) {
       setValue('dueDate', raw ? addDaysIso(raw, defaultDueDays) : '', { shouldDirty: true });
     }
-    if (raw && getValues('supplyDate') === previousIssue) {
-      setValue('supplyDate', raw, { shouldDirty: true });
-    }
-    clearErrors('issueDate', 'dueDate', 'supplyDate');
+    clearErrors('issueDate', 'dueDate');
   };
 
   const handleDueDateChange = (raw: string) => {
@@ -337,9 +342,9 @@ function InvoiceEditor({
   /* ------------------------ Student & payer ------------------------- */
 
   const selectableStudents = useMemo(() => {
-    const active = students.filter((student) => student.archivedAt === null);
+    const active = students.filter((student) => isStudentActive(student));
     const current = students.find((student) => student.id === values.studentId);
-    if (current && current.archivedAt !== null) return [...active, current];
+    if (current && isStudentEnded(current)) return [...active, current];
     return active;
   }, [students, values.studentId]);
 
@@ -353,7 +358,20 @@ function InvoiceEditor({
   const selectedStudent = students.find((student) => student.id === values.studentId) ?? null;
   const selectedPayer = payers.find((payer) => payer.id === values.payerId) ?? null;
 
+  const applyPayerLineDefaults = (previousPayerId: string, nextPayerId: string) => {
+    if (editingInvoice) return;
+    const previousDefaults = payerInvoiceDefaults(payers.find((payer) => payer.id === previousPayerId));
+    const nextDefaults = payerInvoiceDefaults(payers.find((payer) => payer.id === nextPayerId));
+    const currentLines = getValues('lines') ?? [];
+    const nextLines = applyPayerDefaultsToInitialLine(currentLines, previousDefaults, nextDefaults);
+    if (nextLines !== currentLines) {
+      setValue('lines', nextLines.map((line) => ({ ...line })), { shouldDirty: true });
+      clearErrors('lines');
+    }
+  };
+
   const handleStudentChange = (studentId: string) => {
+    const previousPayerId = getValues('payerId');
     setValue('studentId', studentId, { shouldDirty: true });
     clearErrors('studentId');
     // Selecting a student prefills the student's active default payer.
@@ -365,12 +383,19 @@ function InvoiceEditor({
     if (defaultPayer) {
       setValue('payerId', defaultPayer.id, { shouldDirty: true });
       clearErrors('payerId');
+      if (previousPayerId !== defaultPayer.id) {
+        applyPayerLineDefaults(previousPayerId, defaultPayer.id);
+      }
     }
   };
 
   const handlePayerChange = (payerId: string) => {
+    const previousPayerId = getValues('payerId');
     setValue('payerId', payerId, { shouldDirty: true });
     clearErrors('payerId');
+    if (previousPayerId !== payerId) {
+      applyPayerLineDefaults(previousPayerId, payerId);
+    }
   };
 
   const handleStudentCreated = (student: Student) => {
@@ -619,7 +644,7 @@ function InvoiceEditor({
                   {selectableStudents.map((student) => (
                     <option key={student.id} value={student.id}>
                       {student.name}
-                      {student.archivedAt !== null ? ' (archivovaný)' : ''}
+                      {isStudentEnded(student) ? ' (ukončeno)' : ''}
                     </option>
                   ))}
                 </select>
@@ -696,7 +721,7 @@ function InvoiceEditor({
               </div>
             </div>
 
-            <div className="form-grid form-grid-3">
+            <div className="form-grid">
               <Field label="Datum vystavení" htmlFor="invoice-issue-date" error={errors.issueDate} required>
                 <input
                   id="invoice-issue-date"
@@ -743,26 +768,6 @@ function InvoiceEditor({
                     </span>
                   )}
                 </div>
-              </Field>
-
-              <Field
-                label="Datum uskutečnění plnění"
-                htmlFor="invoice-supply-date"
-                error={errors.supplyDate}
-                required
-                hint="Datum, kdy bylo plnění (výuka) poskytnuto."
-              >
-                <input
-                  id="invoice-supply-date"
-                  className="input"
-                  type="date"
-                  value={values.supplyDate}
-                  aria-invalid={Boolean(errors.supplyDate)}
-                  onChange={(event) => {
-                    setValue('supplyDate', event.target.value, { shouldDirty: true });
-                    clearErrors('supplyDate');
-                  }}
-                />
               </Field>
             </div>
           </section>

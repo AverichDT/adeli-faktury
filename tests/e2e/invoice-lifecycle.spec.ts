@@ -72,7 +72,7 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   await expect(page.locator('#invoice-payer option:checked')).toContainText(PAYER.name);
   await expect(page.locator('.selected-customer')).toContainText('Za studenta: Anna Nováková');
   await expect(page.locator('#invoice-due-date')).toHaveValue(dueDate);
-  await expect(page.locator('#invoice-supply-date')).toHaveValue(issueDate);
+  await expect(page.locator('#invoice-supply-date')).toHaveCount(0);
   await expect(page.getByTestId('invoice-line-amount-0')).toHaveText('2 800,00 Kč');
   await expect(page.getByTestId('summary-total')).toHaveText('2 800,00 Kč');
   await expect(page.getByTestId('editor-number-preview')).toHaveText(firstNumber);
@@ -126,12 +126,16 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   expect(issuedText).toContain(`DATUM SPLATNOSTI ${formatCsDate(dueDate)}`);
   expect(issuedText).toContain('Výuka angličtiny – listopad 2026');
   expect(issuedText).toContain('2 800,00 Kč');
-  expect(issuedText).toContain('Dodavatel není plátcem DPH.');
+  expect(issuedText).toContain('Fyzická osoba zapsaná v živnostenském rejstříku. Neplátce DPH.');
+  expect(issuedText).not.toContain('Dodavatel není plátcem DPH.');
+  expect(issuedText).toContain(`Vystavil: ${SUPPLIER.name}`);
+  expect(issuedText).not.toContain('Strana');
+  expect(issuedText).not.toContain('USKUTEČNĚNÍ PLNĚNÍ');
+  expect(issuedText).not.toContain('JEDNOTKA');
   expect(issuedText).toContain(SUPPLIER.bankAccount);
   expect(issuedText).toContain(SUPPLIER.iban);
   expect(issuedText).toContain(`Variabilní symbol ${firstNumber}`);
   expect(issuedText).toContain('QR PLATBA');
-  expect(issuedText).toContain('Strana 1 z 1');
   expect(issuedText).not.toContain('STORNOVÁNO');
   expect(issuedText).not.toContain('KONCEPT');
   expect(issuedText).not.toContain('Daňový doklad');
@@ -179,7 +183,9 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   expect(voidedText).toContain('STORNOVÁNO');
   expect(voidedText).toContain('Faktura je stornovaná a neplatná.');
   expect(voidedText).toContain('U stornované faktury neprovádějte úhradu.');
-  expect(voidedText).toContain('Dodavatel není plátcem DPH.');
+  expect(voidedText).toContain('Fyzická osoba zapsaná v živnostenském rejstříku. Neplátce DPH.');
+  expect(voidedText).not.toContain('Dodavatel není plátcem DPH.');
+  expect(voidedText).toContain(`Vystavil: ${SUPPLIER.name}`);
   expect(voidedText).toContain('Za studenta: Anna Nováková');
   expect(voidedText).not.toContain('QR PLATBA');
   expect(voidedText).not.toContain('Vystavena omylem');
@@ -193,7 +199,7 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   await expect(page.locator('#invoice-payer option:checked')).toContainText(PAYER.name);
   await expect(page.locator('#invoice-issue-date')).toHaveValue(localToday());
   await expect(page.locator('#invoice-due-date')).toHaveValue(addDays(localToday(), 7));
-  await expect(page.locator('#invoice-supply-date')).toHaveValue(localToday());
+  await expect(page.locator('#invoice-supply-date')).toHaveCount(0);
   await expect(page.locator('#invoice-variable-symbol')).toHaveValue('');
   await expect(page.locator('#line-0-description')).toHaveValue('Výuka angličtiny – listopad 2026');
   await expect(page.getByTestId('summary-total')).toHaveText('2 800,00 Kč');
@@ -292,8 +298,8 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   await backupDownload.saveAs(backupPath);
   const backup = JSON.parse(await readFile(backupPath, 'utf8'));
   expect(backup.format).toBe('adeli-faktura-backup');
-  expect(backup.version).toBe(2);
-  expect(backup.appVersion).toBe('2.0.0');
+  expect(backup.version).toBe(3);
+  expect(backup.appVersion).toBe('2.1.0');
   expect(backup.data.settings.name).toBe(SUPPLIER.name);
   expect(backup.data.payers).toHaveLength(1);
   expect(backup.data.payers[0].name).toBe(PAYER.name);
@@ -312,6 +318,11 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   expect(backupSecond.status).toBe('issued');
   expect(backupSecond.studentName).toBe(STUDENT.name);
   expect(backupSecond.buyer.name).toBe(PAYER.name);
+  expect(backupFirst).not.toHaveProperty('supplyDate');
+  expect(backupSecond).not.toHaveProperty('supplyDate');
+  expect(backup.data.students[0]).toMatchObject({ email: '', birthday: '', status: 'regular', endedAt: null });
+  expect(backup.data.payers[0]).toMatchObject({ defaultLineDescription: '', defaultLineUnitPrice: '' });
+  expect(backupSecond).toMatchObject({ paidAt: null });
   await expect(page.locator('.backup-meta')).not.toContainText('zatím nebyla');
 
   /* 12. Obnova do čistého profilu (nový kontext = jiný prohlížeč) ---------- */
@@ -335,7 +346,7 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   await expect(restoreDialog.getByRole('heading', { name: 'Obnovit ze zálohy?' })).toBeVisible();
   await expect(restoreDialog).toContainText('Odběratelé: 1, studenti: 1, lekce: 0');
   await expect(restoreDialog).toContainText('Faktury celkem: 2');
-  await expect(restoreDialog).toContainText('vystavené 1, stornované 1, koncepty 0');
+  await expect(restoreDialog).toContainText('vystavené 1, zaplacené 0, stornované 1, koncepty 0');
   await expect(restoreDialog).toContainText(SUPPLIER.name);
   await restoreDialog.getByTestId('confirm-action').click();
   await expect(cleanPage).toHaveURL(/\/faktury$/);

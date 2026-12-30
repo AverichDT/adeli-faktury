@@ -8,15 +8,17 @@ import {
   FilePlus2,
   FileText,
   GraduationCap,
+  Mail,
   Pencil,
   Plus,
   UserRoundPlus,
 } from 'lucide-react';
 import { useInvoices, usePayers, useStudent, useStudentLessons } from '../../data/hooks';
-import { setStudentArchived } from '../../data/repositories';
+import { setStudentStatus } from '../../data/repositories';
 import { formatDateCs, formatDateTimeCs } from '../../domain/dates';
 import { errorMessage } from '../../domain/errors';
 import { formatMoney } from '../../domain/money';
+import { isStudentEnded, STUDENT_STATUS_LABELS } from '../../domain/students';
 import type { Payer } from '../../domain/types';
 import { Alert, EmptyState, LoadingBlock, StatusBadge } from '../../components/ui';
 import { ConfirmDialog } from '../../components/Modal';
@@ -38,7 +40,7 @@ export function StudentDetailPage() {
   const lessons = useStudentLessons(id);
   const payers = usePayers();
   const { notify } = useToast();
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [endOpen, setEndOpen] = useState(false);
   const [createPayerOpen, setCreatePayerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -76,19 +78,19 @@ export function StudentDetailPage() {
     );
   }
 
-  const isArchived = student.archivedAt !== null;
+  const isEnded = isStudentEnded(student);
   const detailPath = `/studenti/${student.id}`;
   const payer = student.payerId ? payersById.get(student.payerId) ?? null : null;
 
-  const handleArchive = async () => {
+  const handleEnd = async () => {
     setBusy(true);
     setActionError(null);
     try {
-      await setStudentArchived(student.id, true);
-      setArchiveOpen(false);
-      notify(`Student ${student.name} byl archivován.`);
+      await setStudentStatus(student.id, 'ended');
+      setEndOpen(false);
+      notify(`Student ${student.name} byl ukončen.`);
     } catch (error) {
-      setActionError(errorMessage(error, 'Studenta se nepodařilo archivovat.'));
+      setActionError(errorMessage(error, 'Studenta se nepodařilo ukončit.'));
     } finally {
       setBusy(false);
     }
@@ -98,7 +100,7 @@ export function StudentDetailPage() {
     setBusy(true);
     setActionError(null);
     try {
-      await setStudentArchived(student.id, false);
+      await setStudentStatus(student.id, 'regular');
       notify(`Student ${student.name} byl obnoven mezi aktivní.`);
     } catch (error) {
       setActionError(errorMessage(error, 'Studenta se nepodařilo obnovit.'));
@@ -119,17 +121,17 @@ export function StudentDetailPage() {
           <p className="eyebrow">Student</p>
           <div className="title-line">
             <h1 className="page-title">{student.name}</h1>
-            {isArchived ? <span className="badge badge-draft">Archivovaný</span> : null}
+            <span className={`badge badge-student-${student.status}`}>{STUDENT_STATUS_LABELS[student.status]}</span>
           </div>
           <p className="page-subtitle">
             {payer ? `Výchozí odběratel: ${payer.name}` : 'Výchozí odběratel zatím není určen'}
           </p>
         </div>
         <div className="actions-row">
-          {isArchived ? (
+          {isEnded ? (
             <button type="button" className="btn btn-primary" onClick={handleRestore} disabled={busy}>
               <ArchiveRestore size={17} aria-hidden="true" />
-              {busy ? 'Obnovuji…' : 'Obnovit studenta'}
+              {busy ? 'Obnovuji…' : 'Obnovit mezi aktivní'}
             </button>
           ) : (
             <Link to={`/faktury/nova?student=${student.id}`} className="btn btn-primary">
@@ -144,10 +146,10 @@ export function StudentDetailPage() {
             <Pencil size={16} aria-hidden="true" />
             Upravit
           </Link>
-          {isArchived ? null : (
-            <button type="button" className="btn btn-secondary" onClick={() => setArchiveOpen(true)} disabled={busy}>
+          {isEnded ? null : (
+            <button type="button" className="btn btn-secondary" onClick={() => setEndOpen(true)} disabled={busy}>
               <Archive size={16} aria-hidden="true" />
-              Archivovat
+              Ukončit studium
             </button>
           )}
         </div>
@@ -159,68 +161,91 @@ export function StudentDetailPage() {
         </Alert>
       ) : null}
 
-      {isArchived ? (
-        <Alert tone="info" title="Student je archivovaný">
+      {isEnded ? (
+        <Alert tone="info" title="Student je ukončený">
           Student se nezobrazuje v přehledu Výuka ani v nabídce u nových faktur. Zůstatek hodin, lekce a historie
-          faktur zůstávají zachované. Nové lekce můžete přidávat až po obnovení, stávající lekce lze dál odebírat.
+          faktur zůstávají zachované. Nové lekce můžete přidávat až po obnovení mezi aktivní, stávající lekce lze dál
+          odebírat.
         </Alert>
       ) : null}
 
-      <div className="customer-detail-layout">
-        <section className="card" aria-labelledby="student-info-heading">
-          <h2 className="card-title" id="student-info-heading">
-            Údaje studenta
-          </h2>
-          <dl className="kv">
-            <dt>Jméno studenta</dt>
-            <dd>{student.name}</dd>
-            <dt>Výchozí odběratel</dt>
-            <dd>
-              {payer ? (
-                <>
-                  <Link to={`/odberatele/${payer.id}`} className="inline-link">
-                    {payer.name}
-                  </Link>
-                  {payer.archivedAt !== null ? <span className="muted"> (archivovaný)</span> : null}
-                </>
-              ) : (
-                <span className="muted">Zatím neurčeno</span>
-              )}
-            </dd>
-          </dl>
+      <div className="customer-detail-layout student-detail-layout">
+        <div className="detail-main">
+          <section className="card" aria-labelledby="student-info-heading">
+            <h2 className="card-title" id="student-info-heading">
+              Údaje studenta
+            </h2>
+            <dl className="kv">
+              <dt>Jméno studenta</dt>
+              <dd>{student.name}</dd>
+              <dt>Stav</dt>
+              <dd>
+                <span className={`badge badge-student-${student.status}`}>
+                  {STUDENT_STATUS_LABELS[student.status]}
+                </span>
+                {isEnded && student.endedAt ? (
+                  <span className="muted"> od {formatDateCs(student.endedAt.slice(0, 10))}</span>
+                ) : null}
+              </dd>
+              <dt>E-mail studenta</dt>
+              <dd>
+                {student.email ? (
+                  <a href={`mailto:${student.email}`} className="inline-link">
+                    <Mail size={14} aria-hidden="true" />
+                    {student.email}
+                  </a>
+                ) : (
+                  <span className="muted">Neuveden</span>
+                )}
+              </dd>
+              <dt>Datum narození</dt>
+              <dd>
+                {student.birthday ? formatDateCs(student.birthday) : <span className="muted">Neuvedeno</span>}
+              </dd>
+              <dt>Výchozí odběratel</dt>
+              <dd>
+                {payer ? (
+                  <>
+                    <Link to={`/odberatele/${payer.id}`} className="inline-link">
+                      {payer.name}
+                    </Link>
+                    {payer.archivedAt !== null ? <span className="muted"> (archivovaný)</span> : null}
+                  </>
+                ) : (
+                  <span className="muted">Zatím neurčeno</span>
+                )}
+              </dd>
+            </dl>
 
-          {payer === null ? (
-            <div className="student-no-payer">
-              <p className="field-hint">
-                Student zatím nemá výchozího odběratele. Můžete ho vytvořit z fakturačních údajů studenta, nebo
-                odběratele vybrat až při vystavování faktury.
-              </p>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => setCreatePayerOpen(true)}
-              >
-                <UserRoundPlus size={15} aria-hidden="true" />
-                Vytvořit odběratele ze studenta
-              </button>
-            </div>
-          ) : null}
+            {payer === null ? (
+              <div className="student-no-payer">
+                <p className="field-hint">
+                  Student zatím nemá výchozího odběratele. Můžete ho vytvořit z fakturačních údajů studenta, nebo
+                  odběratele vybrat až při vystavování faktury.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setCreatePayerOpen(true)}
+                >
+                  <UserRoundPlus size={15} aria-hidden="true" />
+                  Vytvořit odběratele ze studenta
+                </button>
+              </div>
+            ) : null}
 
-          {student.note ? (
-            <div className="note-box">
-              <p className="note-box-label">Interní poznámka</p>
-              <p className="note-box-text">{student.note}</p>
-              <p className="field-hint">Na fakturu se nevypisuje.</p>
-            </div>
-          ) : null}
+            {student.note ? (
+              <div className="note-box">
+                <p className="note-box-label">Interní poznámka</p>
+                <p className="note-box-text">{student.note}</p>
+                <p className="field-hint">Na fakturu se nevypisuje.</p>
+              </div>
+            ) : null}
 
-          <p className="meta-text">
-            Přidán {formatDateTimeCs(student.createdAt)} · upraven {formatDateTimeCs(student.updatedAt)}
-          </p>
-        </section>
-
-        <div className="detail-aside">
-          <StudentAttendanceCard student={student} invoices={invoices} lessons={lessons} />
+            <p className="meta-text">
+              Přidán {formatDateTimeCs(student.createdAt)} · upraven {formatDateTimeCs(student.updatedAt)}
+            </p>
+          </section>
 
           <section className="card" aria-labelledby="student-history-heading">
             <div className="card-head-row">
@@ -230,7 +255,7 @@ export function StudentDetailPage() {
                 </h2>
                 <p className="card-subtitle">Všechny faktury tohoto studenta od nejnovější.</p>
               </div>
-              {!isArchived && history.length > 0 ? (
+              {!isEnded && history.length > 0 ? (
                 <Link to={`/faktury/nova?student=${student.id}`} className="btn btn-secondary btn-sm">
                   <Plus size={15} aria-hidden="true" />
                   Nová faktura
@@ -245,7 +270,7 @@ export function StudentDetailPage() {
                 </div>
                 <p className="empty-inline-title">Zatím žádné faktury</p>
                 <p className="empty-inline-text">
-                  {isArchived
+                  {isEnded
                     ? 'Tomuto studentovi zatím nebyla vystavena žádná faktura.'
                     : 'Jakmile tomuto studentovi vystavíte první fakturu, objeví se tady i s částkou a stavem.'}
                 </p>
@@ -283,24 +308,28 @@ export function StudentDetailPage() {
             )}
           </section>
         </div>
+
+        <div className="detail-aside">
+          <StudentAttendanceCard student={student} invoices={invoices} lessons={lessons} />
+        </div>
       </div>
 
       <ConfirmDialog
-        open={archiveOpen}
-        title="Archivovat studenta?"
-        confirmLabel="Archivovat"
+        open={endOpen}
+        title="Ukončit studium?"
+        confirmLabel="Ukončit studium"
         busy={busy}
         onCancel={() => {
-          if (!busy) setArchiveOpen(false);
+          if (!busy) setEndOpen(false);
         }}
-        onConfirm={handleArchive}
+        onConfirm={handleEnd}
       >
         <p>
-          Studenta <strong>{student.name}</strong> přesuneme mezi archivované. Zmizí z přehledu Výuka a nebude se
-          nabízet u nových faktur.
+          Studentovi <strong>{student.name}</strong> nastavíme stav <strong>Ukončeno</strong>. Zmizí z přehledu
+          Výuka a nebude se nabízet u nových faktur.
         </p>
         <p className="muted">
-          Jeho lekce, zůstatek hodin i historie faktur zůstanou zachované. Kdykoli ho můžete obnovit.
+          Jeho lekce, zůstatek hodin i historie faktur zůstanou zachované. Kdykoli ho můžete obnovit mezi aktivní.
         </p>
       </ConfirmDialog>
 

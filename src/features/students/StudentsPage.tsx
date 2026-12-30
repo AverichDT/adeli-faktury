@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Archive, ArchiveRestore, GraduationCap, Pencil, Plus, Search, X } from 'lucide-react';
 import { useInvoices, useLessons, usePayers, useStudents } from '../../data/hooks';
-import { setStudentArchived } from '../../data/repositories';
+import { setStudentStatus } from '../../data/repositories';
 import { computeStudentAttendance } from '../../domain/attendance';
 import { normalizeForSearch } from '../../domain/czech';
 import { formatDateCs } from '../../domain/dates';
 import { errorMessage } from '../../domain/errors';
+import { isStudentActive, isStudentEnded, STUDENT_STATUS_LABELS } from '../../domain/students';
 import type { Payer, Student } from '../../domain/types';
 import { Alert, EmptyState, LoadingBlock } from '../../components/ui';
 import { ConfirmDialog } from '../../components/Modal';
@@ -14,7 +15,7 @@ import { useToast } from '../../components/Toast';
 import { HoursText } from '../attendance/attendanceUi';
 import { invoiceCountLabel } from '../payers/payerUtils';
 
-type StudentTab = 'active' | 'archived';
+type StudentTab = 'active' | 'ended';
 
 export function StudentsPage() {
   const students = useStudents();
@@ -26,7 +27,7 @@ export function StudentsPage() {
 
   const [tab, setTab] = useState<StudentTab>('active');
   const [query, setQuery] = useState('');
-  const [archiveTarget, setArchiveTarget] = useState<Student | null>(null);
+  const [endTarget, setEndTarget] = useState<Student | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -57,29 +58,39 @@ export function StudentsPage() {
     return <LoadingBlock label="Načítám studenty…" />;
   }
 
-  const active = students.filter((student) => student.archivedAt === null);
-  const archived = students.filter((student) => student.archivedAt !== null);
-  const currentList = tab === 'active' ? active : archived;
+  const active = students.filter((student) => isStudentActive(student));
+  const ended = students.filter((student) => isStudentEnded(student));
+  const currentList = tab === 'active' ? active : ended;
   const normalizedQuery = normalizeForSearch(query);
+  // While searching, look through all students so a status query such as
+  // "Ukončeno" works even from the default Aktivní tab.
+  const searchList = normalizedQuery ? students : currentList;
   const filtered = normalizedQuery
-    ? currentList.filter((student) => {
+    ? searchList.filter((student) => {
         const payer = student.payerId ? payersById.get(student.payerId) : undefined;
-        return [student.name, student.note, payer?.name ?? '', payer?.email ?? '']
+        return [
+          student.name,
+          student.note,
+          student.email,
+          STUDENT_STATUS_LABELS[student.status],
+          payer?.name ?? '',
+          payer?.email ?? '',
+        ]
           .map(normalizeForSearch)
           .some((value) => value.includes(normalizedQuery));
       })
-    : currentList;
+    : searchList;
 
-  const handleArchive = async () => {
-    if (!archiveTarget) return;
-    setBusyId(archiveTarget.id);
+  const handleEnd = async () => {
+    if (!endTarget) return;
+    setBusyId(endTarget.id);
     setActionError(null);
     try {
-      await setStudentArchived(archiveTarget.id, true);
-      notify(`Student ${archiveTarget.name} byl archivován.`);
-      setArchiveTarget(null);
+      await setStudentStatus(endTarget.id, 'ended');
+      notify(`Student ${endTarget.name} byl ukončen.`);
+      setEndTarget(null);
     } catch (error) {
-      setActionError(errorMessage(error, 'Studenta se nepodařilo archivovat.'));
+      setActionError(errorMessage(error, 'Studenta se nepodařilo ukončit.'));
     } finally {
       setBusyId(null);
     }
@@ -89,7 +100,7 @@ export function StudentsPage() {
     setBusyId(student.id);
     setActionError(null);
     try {
-      await setStudentArchived(student.id, false);
+      await setStudentStatus(student.id, 'regular');
       notify(`Student ${student.name} byl obnoven mezi aktivní.`);
     } catch (error) {
       setActionError(errorMessage(error, 'Studenta se nepodařilo obnovit.'));
@@ -105,8 +116,8 @@ export function StudentsPage() {
           <p className="eyebrow">Studenti</p>
           <h1 className="page-title">Studenti</h1>
           <p className="page-subtitle">
-            Kdo k vám chodí na výuku. U každého studenta vidíte výchozího odběratele, zbývající hodiny a historii
-            faktur.
+            Kdo k vám chodí na výuku. U každého studenta vidíte stav, výchozího odběratele, zbývající hodiny a
+            historii faktur.
           </p>
         </div>
         <Link to="/studenti/novy" className="btn btn-primary">
@@ -134,12 +145,12 @@ export function StudentsPage() {
           </button>
           <button
             type="button"
-            className={`filter-tab${tab === 'archived' ? ' active' : ''}`}
-            aria-pressed={tab === 'archived'}
-            onClick={() => setTab('archived')}
+            className={`filter-tab${tab === 'ended' ? ' active' : ''}`}
+            aria-pressed={tab === 'ended'}
+            onClick={() => setTab('ended')}
           >
-            Archivovaní
-            <span className="filter-count">{archived.length}</span>
+            Ukončené
+            <span className="filter-count">{ended.length}</span>
           </button>
         </div>
 
@@ -151,7 +162,7 @@ export function StudentsPage() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Hledat podle jména, odběratele, poznámky…"
+            placeholder="Hledat podle jména, odběratele, e-mailu, stavu, poznámky…"
             aria-label="Hledat studenty"
           />
           {query ? (
@@ -182,13 +193,19 @@ export function StudentsPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Search size={28} />}
-          title={normalizedQuery ? 'Nikdo neodpovídá hledání' : tab === 'active' ? 'Žádní aktivní studenti' : 'Žádní archivovaní studenti'}
+          title={
+            normalizedQuery
+              ? 'Nikdo neodpovídá hledání'
+              : tab === 'active'
+                ? 'Žádní aktivní studenti'
+                : 'Žádní ukončení studenti'
+          }
           description={
             normalizedQuery
-              ? 'Zkuste jiné jméno, odběratele nebo poznámku, případně hledání vymažte.'
+              ? 'Zkuste jiné jméno, odběratele, stav nebo poznámku, případně hledání vymažte.'
               : tab === 'active'
-                ? 'Všechny studenty najdete v záložce Archivovaní, kde je můžete obnovit.'
-                : 'Archivovaní studenti se sem přesunou po archivaci.'
+                ? 'Všechny studenty najdete v záložce Ukončené, kde je můžete obnovit.'
+                : 'Ukončení studenti se sem přesunou po ukončení studia.'
           }
           action={
             normalizedQuery ? (
@@ -205,6 +222,7 @@ export function StudentsPage() {
             const attendance = attendanceByStudent.get(student.id);
             const count = invoiceCounts.get(student.id) ?? 0;
             const busy = busyId === student.id;
+            const endedStudent = isStudentEnded(student);
             return (
               <article key={student.id} className="customer-row">
                 <div className="customer-main">
@@ -212,11 +230,17 @@ export function StudentsPage() {
                     <Link to={`/studenti/${student.id}`} className="customer-name-link">
                       {student.name}
                     </Link>
-                    {student.archivedAt ? <span className="badge badge-draft">Archivovaný</span> : null}
+                    <span
+                      className={`badge badge-student-${student.status}`}
+                      data-testid={`student-status-${student.id}`}
+                    >
+                      {STUDENT_STATUS_LABELS[student.status]}
+                    </span>
                   </div>
                   {student.note ? <p className="customer-note">{student.note}</p> : null}
                 </div>
                 <div className="customer-contact">
+                  {student.email ? <span>{student.email}</span> : null}
                   {payer ? (
                     <>
                       <span>Odběratel: {payer.name}</span>
@@ -238,8 +262,8 @@ export function StudentsPage() {
                   <Link to={`/studenti/${student.id}`} className="customer-history-link">
                     {invoiceCountLabel(count)}
                   </Link>
-                  {student.archivedAt ? (
-                    <span className="muted">Archivován {formatDateCs(student.archivedAt.slice(0, 10))}</span>
+                  {endedStudent && student.endedAt ? (
+                    <span className="muted">Ukončen {formatDateCs(student.endedAt.slice(0, 10))}</span>
                   ) : null}
                 </div>
                 <div className="customer-actions">
@@ -252,7 +276,7 @@ export function StudentsPage() {
                   >
                     <Pencil size={17} />
                   </button>
-                  {student.archivedAt ? (
+                  {endedStudent ? (
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -266,11 +290,11 @@ export function StudentsPage() {
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
-                      onClick={() => setArchiveTarget(student)}
+                      onClick={() => setEndTarget(student)}
                       disabled={busy}
                     >
                       <Archive size={15} aria-hidden="true" />
-                      Archivovat
+                      Ukončit
                     </button>
                   )}
                 </div>
@@ -281,24 +305,24 @@ export function StudentsPage() {
       )}
 
       <ConfirmDialog
-        open={archiveTarget !== null}
-        title="Archivovat studenta?"
-        confirmLabel="Archivovat"
+        open={endTarget !== null}
+        title="Ukončit studium?"
+        confirmLabel="Ukončit studium"
         busy={busyId !== null}
         onCancel={() => {
-          if (busyId === null) setArchiveTarget(null);
+          if (busyId === null) setEndTarget(null);
         }}
-        onConfirm={handleArchive}
+        onConfirm={handleEnd}
       >
-        {archiveTarget ? (
+        {endTarget ? (
           <>
             <p>
-              Studenta <strong>{archiveTarget.name}</strong> přesuneme mezi archivované. Zmizí z přehledu Výuka a
-              nebude se nabízet u nových faktur.
+              Studentovi <strong>{endTarget.name}</strong> nastavíme stav <strong>Ukončeno</strong>. Zmizí z přehledu
+              Výuka a nebude se nabízet u nových faktur.
             </p>
             <p className="muted">
-              Jeho lekce, zůstatek hodin i historie faktur zůstanou zachované. Kdykoli ho můžete v záložce
-              Archivovaní obnovit.
+              Jeho lekce, zůstatek hodin i historie faktur zůstanou zachované. Kdykoli ho můžete v záložce Ukončené
+              obnovit mezi aktivní.
             </p>
           </>
         ) : null}

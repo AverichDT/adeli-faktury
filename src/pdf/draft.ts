@@ -22,7 +22,6 @@ export function draftPdfInput(
     studentName,
     issueDate: values.issueDate,
     dueDate: values.dueDate,
-    supplyDate: values.supplyDate,
     paymentMethod: values.paymentMethod,
     variableSymbol: values.paymentMethod === 'bank_transfer' ? values.variableSymbol.trim() : '',
     lines: values.lines.map((line) => ({ ...line })),

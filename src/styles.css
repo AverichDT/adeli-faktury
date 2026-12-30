@@ -40,6 +40,12 @@
   --line: #e4dccb;
   --line-strong: #cec3ab;
 
+  --primary: #6b5b95;
+  --primary-dark: #4e4176;
+  --primary-soft: #eee9f8;
+  --primary-line: #cfc4e8;
+
+  /* Semantic success/positive green, kept separate from the lavender brand palette. */
   --green: #1f4d46;
   --green-dark: #163a35;
   --green-soft: #e3efec;
@@ -96,7 +102,7 @@ body {
   background-color: var(--bg);
   background-image:
     radial-gradient(circle at 8% 0%, rgba(201, 162, 39, 0.11), transparent 36%),
-    radial-gradient(circle at 100% 0%, rgba(31, 77, 70, 0.08), transparent 40%);
+    radial-gradient(circle at 100% 0%, rgba(107, 91, 149, 0.10), transparent 40%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -158,7 +164,7 @@ textarea:focus-visible {
   left: -9999px;
   top: 0.5rem;
   z-index: 200;
-  background: var(--green);
+  background: var(--primary);
   color: #fffdf5;
   padding: 0.5rem 0.9rem;
   border-radius: 8px;
@@ -182,7 +188,7 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column;
   padding: 1.35rem 1rem 1.1rem;
-  background: linear-gradient(180deg, #1f4d46 0%, #173d37 100%);
+  background: linear-gradient(180deg, #5b4b8a 0%, #3c315f 100%);
   color: #f4efe2;
   overflow-y: auto;
 }
@@ -205,7 +211,7 @@ textarea:focus-visible {
   height: 42px;
   border-radius: 12px;
   background: var(--gold);
-  color: #1f352f;
+  color: #352b4f;
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14);
 }
 
@@ -225,7 +231,7 @@ textarea:focus-visible {
 .brand-sub {
   font-size: 0.78rem;
   letter-spacing: 0.02em;
-  color: #c9d8d2;
+  color: #d9d3ea;
 }
 
 .nav {
@@ -242,7 +248,7 @@ textarea:focus-visible {
   padding: 0.62rem 0.75rem;
   border: 1px solid transparent;
   border-radius: 10px;
-  color: #dbe7e2;
+  color: #ddd7ec;
   font-size: 0.97rem;
   font-weight: 600;
   text-decoration: none;
@@ -256,12 +262,12 @@ textarea:focus-visible {
 
 .nav-link.active {
   background: #f7f1e3;
-  color: var(--green-dark);
+  color: var(--primary-dark);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
 .nav-link.active svg {
-  color: var(--green);
+  color: var(--primary);
 }
 
 .sidebar-foot {
@@ -278,7 +284,7 @@ textarea:focus-visible {
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.06);
-  color: #c3d5ce;
+  color: #cfc7e2;
   font-size: 0.8rem;
   line-height: 1.45;
 }
@@ -292,7 +298,7 @@ textarea:focus-visible {
 .sidebar-version {
   margin: 0.65rem 0.2rem 0;
   font-size: 0.74rem;
-  color: #9db6ad;
+  color: #a69fc0;
 }
 
 .mobile-bar {
@@ -352,23 +358,23 @@ textarea:focus-visible {
 }
 
 .btn-primary {
-  background: var(--green);
+  background: var(--primary);
   color: #fffdf5;
-  box-shadow: 0 1px 2px rgba(22, 58, 53, 0.3);
+  box-shadow: 0 1px 2px rgba(78, 65, 118, 0.3);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--green-dark);
+  background: var(--primary-dark);
 }
 
 .btn-secondary {
   background: var(--surface);
-  color: var(--green-dark);
+  color: var(--primary-dark);
   border-color: var(--line-strong);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: var(--green);
+  border-color: var(--primary);
   background: #ffffff;
 }
 
@@ -400,7 +406,7 @@ textarea:focus-visible {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: rgba(31, 77, 70, 0.08);
+  background: rgba(107, 91, 149, 0.10);
   color: var(--ink);
 }
 
@@ -447,7 +453,7 @@ textarea:focus-visible {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--green);
+  color: var(--primary);
   font: inherit;
   font-size: 0.84rem;
   font-weight: 600;
@@ -455,7 +461,7 @@ textarea:focus-visible {
 }
 
 .link-btn:hover {
-  color: var(--green-dark);
+  color: var(--primary-dark);
   text-decoration: underline;
 }
 
@@ -502,14 +508,14 @@ textarea:focus-visible {
   align-items: center;
   gap: 0.35rem;
   margin-bottom: 0.85rem;
-  color: var(--green);
+  color: var(--primary);
   font-size: 0.9rem;
   font-weight: 600;
   text-decoration: none;
 }
 
 .back-link:hover {
-  color: var(--green-dark);
+  color: var(--primary-dark);
   text-decoration: underline;
 }
 
@@ -517,7 +523,7 @@ textarea:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  color: var(--green);
+  color: var(--primary);
   font-weight: 600;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -643,9 +649,9 @@ textarea:focus-visible {
 .input:focus,
 .textarea:focus,
 .select:focus {
-  border-color: var(--green);
+  border-color: var(--primary);
   background-color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(31, 77, 70, 0.16);
+  box-shadow: 0 0 0 3px rgba(107, 91, 149, 0.18);
 }
 
 .input[aria-invalid='true'],
@@ -902,6 +908,12 @@ textarea:focus-visible {
 }
 
 .badge-issued {
+  border-color: var(--primary-line);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.badge-paid {
   border-color: var(--green-line);
   background: var(--green-soft);
   color: var(--green-dark);
@@ -911,6 +923,30 @@ textarea:focus-visible {
   border-color: var(--danger-line);
   background: var(--danger-soft);
   color: #7d2a21;
+}
+
+.badge-student-regular {
+  border-color: var(--primary-line);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.badge-student-irregular {
+  border-color: var(--info-line);
+  background: var(--info-soft);
+  color: #1c4059;
+}
+
+.badge-student-paused {
+  border-color: #e5cf8c;
+  background: var(--gold-soft);
+  color: #6d530c;
+}
+
+.badge-student-ended {
+  border-color: var(--line-strong);
+  background: var(--bg-accent);
+  color: var(--ink-soft);
 }
 
 /* --------------------------------------------------------------------------
@@ -932,7 +968,7 @@ textarea:focus-visible {
   width: 18px;
   height: 18px;
   border: 2.5px solid var(--line-strong);
-  border-top-color: var(--green);
+  border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -964,8 +1000,8 @@ textarea:focus-visible {
   height: 66px;
   margin-bottom: 1rem;
   border-radius: 20px;
-  background: var(--green-soft);
-  color: var(--green);
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .empty-icon.small {
@@ -1316,8 +1352,8 @@ textarea:focus-visible {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--green-soft);
-  color: var(--green);
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .section-title {
@@ -1394,8 +1430,8 @@ textarea:focus-visible {
   margin-top: 1.05rem;
   padding: 0.7rem 0.85rem;
   border-radius: 11px;
-  background: var(--green-soft);
-  color: var(--green-dark);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
   font-size: 0.87rem;
   line-height: 1.5;
 }
@@ -1437,14 +1473,14 @@ textarea:focus-visible {
 }
 
 .radio-card:hover {
-  border-color: var(--green-line);
+  border-color: var(--primary-line);
 }
 
 .radio-card.selected,
 .radio-card:has(input:checked) {
-  border-color: var(--green);
-  background: #f4faf8;
-  box-shadow: inset 0 0 0 1px var(--green);
+  border-color: var(--primary);
+  background: #f6f2fc;
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
 
 .radio-card:has(input:focus-visible) {
@@ -1455,7 +1491,7 @@ textarea:focus-visible {
 .radio-card-icon {
   flex: none;
   margin-top: 0.1rem;
-  color: var(--green);
+  color: var(--primary);
 }
 
 .radio-card-text {
@@ -1492,7 +1528,7 @@ textarea:focus-visible {
   width: 19px;
   height: 19px;
   margin-top: 0.15rem;
-  accent-color: var(--green);
+  accent-color: var(--primary);
 }
 
 .checkbox-row label {
@@ -1519,13 +1555,13 @@ textarea:focus-visible {
   align-self: end;
   gap: 0.2rem;
   padding: 0.7rem 0.85rem;
-  border: 1px solid var(--green-line);
+  border: 1px solid var(--primary-line);
   border-radius: 12px;
-  background: var(--green-soft);
+  background: var(--primary-soft);
 }
 
 .number-preview-label {
-  color: var(--green-dark);
+  color: var(--primary-dark);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1533,7 +1569,7 @@ textarea:focus-visible {
 }
 
 .number-preview-value {
-  color: var(--green-dark);
+  color: var(--primary-dark);
   font-size: 1.45rem;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
@@ -1634,7 +1670,7 @@ textarea:focus-visible {
 
 .gmail-help summary {
   cursor: pointer;
-  color: var(--green-dark);
+  color: var(--primary-dark);
   font-weight: 600;
   font-size: 0.92rem;
 }
@@ -1719,7 +1755,7 @@ textarea:focus-visible {
   margin-bottom: 1.2rem;
   padding: 1.5rem 1.6rem;
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, #1f4d46 0%, #2a6259 60%, #26564e 100%);
+  background: linear-gradient(135deg, #5b4b8a 0%, #6d5ba6 60%, #4e4176 100%);
   color: #f6f1e4;
   box-shadow: var(--shadow-md);
   overflow: hidden;
@@ -1761,7 +1797,7 @@ textarea:focus-visible {
 
 .onboarding-copy p {
   margin: 0 0 0.75rem;
-  color: #e3ece8;
+  color: #e6e1f3;
   font-size: 0.95rem;
   line-height: 1.55;
 }
@@ -1809,7 +1845,7 @@ textarea:focus-visible {
 .onboarding-hint {
   max-width: 32ch;
   margin: 0;
-  color: #d7e3df;
+  color: #dcd6eb;
   font-size: 0.8rem;
   line-height: 1.4;
 }
@@ -1860,7 +1896,7 @@ textarea:focus-visible {
 
 .filter-tab.active {
   background: var(--surface);
-  color: var(--green-dark);
+  color: var(--primary-dark);
   box-shadow: var(--shadow-sm);
 }
 
@@ -1870,14 +1906,14 @@ textarea:focus-visible {
   min-width: 1.45rem;
   padding: 0.05rem 0.38rem;
   border-radius: 999px;
-  background: rgba(31, 77, 70, 0.1);
-  color: var(--green-dark);
+  background: rgba(107, 91, 149, 0.12);
+  color: var(--primary-dark);
   font-size: 0.76rem;
   font-weight: 700;
 }
 
 .filter-tab.active .filter-count {
-  background: var(--green);
+  background: var(--primary);
   color: #fffdf5;
 }
 
@@ -1935,6 +1971,111 @@ textarea:focus-visible {
   gap: 0.55rem;
 }
 
+.invoice-toolbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.bulk-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.bulk-select-all input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.bulk-select-all input:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.bulk-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--primary-line);
+  border-radius: 12px;
+  background: var(--primary-soft);
+}
+
+.bulk-bar-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.bulk-bar-count {
+  color: var(--primary-dark);
+  font-size: 0.92rem;
+}
+
+.bulk-bar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.bulk-bar-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.invoice-row-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.invoice-row-wrap .invoice-row {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.invoice-row-wrap.selected .invoice-row {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary-line);
+}
+
+.invoice-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  padding: 0 0.15rem;
+  cursor: pointer;
+}
+
+.invoice-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.invoice-check input:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .invoice-row {
   display: grid;
   grid-template-columns: minmax(96px, 132px) minmax(0, 1.6fr) minmax(0, 1.15fr) minmax(0, 0.9fr) auto 20px;
@@ -1951,13 +2092,13 @@ textarea:focus-visible {
 }
 
 .invoice-row:hover {
-  border-color: var(--green-line);
+  border-color: var(--primary-line);
   box-shadow: var(--shadow-md);
   transform: translateY(-1px);
 }
 
 .inv-num {
-  color: var(--green-dark);
+  color: var(--primary-dark);
   font-size: 1.02rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -2012,7 +2153,7 @@ textarea:focus-visible {
 }
 
 .invoice-row:hover .inv-chevron {
-  color: var(--green);
+  color: var(--primary);
 }
 
 /* --------------------------------------------------------------------------
@@ -2077,7 +2218,7 @@ textarea:focus-visible {
 }
 
 .summary-number {
-  color: var(--green-dark);
+  color: var(--primary-dark);
   font-size: 1.55rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -2486,7 +2627,7 @@ textarea:focus-visible {
 }
 
 .customer-name-link {
-  color: var(--green-dark);
+  color: var(--primary-dark);
   font-size: 1rem;
   font-weight: 700;
   text-decoration: none;
@@ -2532,7 +2673,7 @@ textarea:focus-visible {
 }
 
 .customer-history-link {
-  color: var(--green);
+  color: var(--primary);
   font-weight: 600;
   text-decoration: none;
 }
@@ -2553,6 +2694,17 @@ textarea:focus-visible {
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
   align-items: start;
   gap: 1.1rem;
+}
+
+.student-detail-layout {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+}
+
+.detail-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-width: 0;
 }
 
 .note-box {
@@ -2619,7 +2771,7 @@ textarea:focus-visible {
 }
 
 .history-number {
-  color: var(--green-dark);
+  color: var(--primary-dark);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -2726,9 +2878,9 @@ textarea:focus-visible {
   gap: 0.5rem 0.9rem;
   margin-bottom: 0.9rem;
   padding: 0.6rem 0.75rem;
-  border: 1px solid var(--green-line);
+  border: 1px solid var(--primary-line);
   border-radius: 11px;
-  background: var(--green-soft);
+  background: var(--primary-soft);
 }
 
 .quick-payer-self p {
@@ -2789,8 +2941,8 @@ textarea:focus-visible {
 }
 
 .attendance-summary-remaining {
-  border-color: var(--green-line);
-  background: linear-gradient(180deg, var(--surface) 0%, var(--green-soft) 140%);
+  border-color: var(--primary-line);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--primary-soft) 140%);
 }
 
 .attendance-summary-label {
@@ -2872,7 +3024,7 @@ textarea:focus-visible {
 }
 
 .attendance-student-name {
-  color: var(--green-dark);
+  color: var(--primary-dark);
   font-weight: 700;
   text-decoration: none;
 }
@@ -2941,8 +3093,8 @@ textarea:focus-visible {
 }
 
 .attendance-stat-remaining {
-  border-color: var(--green-line);
-  background: var(--green-soft);
+  border-color: var(--primary-line);
+  background: var(--primary-soft);
 }
 
 .attendance-stat-label {
@@ -3053,7 +3205,7 @@ textarea:focus-visible {
 }
 
 .lesson-hours {
-  color: var(--green-dark);
+  color: var(--primary-dark);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -3167,7 +3319,7 @@ textarea:focus-visible {
     align-items: center;
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
-    background: var(--green-dark);
+    background: var(--primary-dark);
     color: #ffffff;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
   }

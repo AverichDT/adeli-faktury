@@ -34,7 +34,6 @@ function invoice(
     buyer: null,
     issueDate: '',
     dueDate: '',
-    supplyDate: '',
     dueDateIsManual: false,
     paymentMethod: 'bank_transfer',
     variableSymbol: '',
@@ -44,6 +43,7 @@ function invoice(
     createdAt: '',
     updatedAt: '',
     issuedAt: null,
+    paidAt: null,
     voidedAt: null,
     voidReason: '',
   };
@@ -152,6 +152,14 @@ describe('attendance calculation', () => {
     const attendance = computeStudentAttendance('anna', invoices, lessons);
     expect(attendance.remaining.toString()).toBe('-1.5');
     expect(balanceTone(attendance.remaining)).toBe('negative');
+  });
+
+  it('counts paid invoices the same way as issued ones', () => {
+    const paid = invoice('inv-1', 'anna', 'paid', [line('4')]);
+    const lessons = [lesson('l1', 'anna', '1.5')];
+    const attendance = computeStudentAttendance('anna', [paid], lessons);
+    expect(attendance.invoiced.toString()).toBe('4');
+    expect(attendance.remaining.toString()).toBe('2.5');
   });
 
   it('voiding an invoice or removing a lesson changes the derived balance', () => {

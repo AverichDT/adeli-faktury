@@ -2,7 +2,9 @@ export type IsoDate = string;
 
 export type PaymentMethod = 'bank_transfer' | 'cash';
 
-export type InvoiceStatus = 'draft' | 'issued' | 'voided';
+export type InvoiceStatus = 'draft' | 'issued' | 'paid' | 'voided';
+
+export type StudentStatus = 'regular' | 'irregular' | 'paused' | 'ended';
 
 /** Contact and billing fields shared by payers and invoice snapshots. */
 export interface PartyDetails {
@@ -46,6 +48,10 @@ export interface Payer extends PartyDetails {
   id: string;
   /** Internal note, never printed on an invoice. */
   note: string;
+  /** Default invoice line description (optional, empty = no default). */
+  defaultLineDescription: string;
+  /** Default unit price as a decimal string (optional, empty = no default). */
+  defaultLineUnitPrice: string;
   createdAt: string;
   updatedAt: string;
   archivedAt: string | null;
@@ -57,11 +63,17 @@ export interface Student {
   name: string;
   /** Internal note, never printed on an invoice. */
   note: string;
+  /** Optional e-mail used for the teacher's Google Drive access. */
+  email: string;
+  /** Optional birthday as ISO date (YYYY-MM-DD); empty when not set. */
+  birthday: string;
+  status: StudentStatus;
+  /** Timestamp when the status became "ended"; null for active states. */
+  endedAt: string | null;
   /** Default payer (who pays the invoices); may be empty. */
   payerId: string | null;
   createdAt: string;
   updatedAt: string;
-  archivedAt: string | null;
 }
 
 /** One taught lesson, deducted from the student's hour balance. */
@@ -101,7 +113,6 @@ export interface Invoice {
   /** ISO dates (YYYY-MM-DD); empty strings are possible in incomplete drafts. */
   issueDate: string;
   dueDate: string;
-  supplyDate: string;
   dueDateIsManual: boolean;
   paymentMethod: PaymentMethod;
   /** For drafts this is the optional manual variable symbol; empty = automatic. */
@@ -112,6 +123,7 @@ export interface Invoice {
   createdAt: string;
   updatedAt: string;
   issuedAt: string | null;
+  paidAt: string | null;
   voidedAt: string | null;
   voidReason: string;
 }
@@ -122,7 +134,6 @@ export interface InvoiceFormValues {
   payerId: string;
   issueDate: string;
   dueDate: string;
-  supplyDate: string;
   dueDateIsManual: boolean;
   paymentMethod: PaymentMethod;
   variableSymbol: string;
@@ -136,7 +147,7 @@ export interface BackupMeta {
 
 export interface BackupFile {
   format: 'adeli-faktura-backup';
-  version: 2;
+  version: 3;
   exportedAt: string;
   appVersion: string;
   data: {

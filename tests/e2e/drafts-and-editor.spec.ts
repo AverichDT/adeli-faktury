@@ -64,11 +64,10 @@ test('koncept, ruční splatnost, validace, náhled a hotovostní faktura bez QR
 
   const issueInput = page.locator('#invoice-issue-date');
   const dueInput = page.locator('#invoice-due-date');
-  const supplyInput = page.locator('#invoice-supply-date');
+  await expect(page.locator('#invoice-supply-date')).toHaveCount(0);
 
   await issueInput.fill(`${year}-03-10`);
   await expect(dueInput).toHaveValue(addDays(`${year}-03-10`, 7));
-  await expect(supplyInput).toHaveValue(`${year}-03-10`);
 
   // Ruční zásah do splatnosti: zůstane, i když se změní datum vystavení.
   await dueInput.fill(`${year}-03-31`);
@@ -78,7 +77,6 @@ test('koncept, ruční splatnost, validace, náhled a hotovostní faktura bez QR
 
   await issueInput.fill(`${year}-03-12`);
   await expect(dueInput).toHaveValue(`${year}-03-31`);
-  await expect(supplyInput).toHaveValue(`${year}-03-12`);
 
   // "Vrátit výchozí" vrátí automatický výpočet (vystavení + 7 dní).
   await resetDue.click();
@@ -91,7 +89,6 @@ test('koncept, ruční splatnost, validace, náhled a hotovostní faktura bez QR
   await expect(dueInput).toHaveValue(`${year}-03-31`);
   await issueInput.fill(`${year}-03-15`);
   await expect(dueInput).toHaveValue(`${year}-03-31`);
-  await expect(supplyInput).toHaveValue(`${year}-03-15`);
 
   /* Hotově: bez variabilního symbolu, bez QR v náhledu ---------------------- */
   await page.locator('label.radio-card', { hasText: 'Bez QR platby a platebních údajů' }).click();
@@ -196,7 +193,11 @@ test('koncept, ruční splatnost, validace, náhled a hotovostní faktura bez QR
   expect(cashText).toContain('Petr Svoboda');
   expect(cashText).toContain('Hotově');
   expect(cashText).toContain('1 000,00 Kč');
-  expect(cashText).toContain('Dodavatel není plátcem DPH.');
+  expect(cashText).toContain('Fyzická osoba zapsaná v živnostenském rejstříku. Neplátce DPH.');
+  expect(cashText).toContain('Vystavil: Mgr. Adéla Nováková');
+  expect(cashText).not.toContain('Strana');
+  expect(cashText).not.toContain('JEDNOTKA');
+  expect(cashText).not.toContain('USKUTEČNĚNÍ PLNĚNÍ');
   // Student hradí sám → bez řádku „Za studenta“.
   expect(cashText).not.toContain('Za studenta');
   expect(cashText).not.toContain('QR PLATBA');
