@@ -16,10 +16,9 @@ export interface InvoiceEmailDraft {
   to: string;
   subject: string;
   body: string;
-  mailtoHref: string;
 }
 
-/** Fixed Czech e-mail template. Browsers cannot attach files to mailto: links. */
+/** Fixed Czech e-mail template used for messages sent through the Gmail API. */
 export function buildInvoiceEmailDraft(input: InvoiceEmailInput): InvoiceEmailDraft {
   const to = input.customerEmail.trim();
   const subject = `Faktura č. ${input.invoiceNumber} – ${input.supplierName}`;
@@ -35,8 +34,7 @@ export function buildInvoiceEmailDraft(input: InvoiceEmailInput): InvoiceEmailDr
   const supplierEmail = input.supplierEmail?.trim();
   if (supplierEmail) lines.push(supplierEmail);
   const body = lines.join('\r\n');
-  const mailtoHref = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  return { to, subject, body, mailtoHref };
+  return { to, subject, body };
 }
 
 export function buildPdfFileName(invoiceNumber: string | null, preview = false): string {

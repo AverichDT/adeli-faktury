@@ -141,8 +141,6 @@ describe('invoice e-mail template', () => {
     expect(normalized(draft.body)).toContain('fakturu č. 2026001 na částku 2 800,00 Kč');
     expect(draft.body).toContain('splatnou dne 6. 1. 2027');
     expect(draft.body).toContain('Mgr. Adéla Nováková\r\nadela@example.cz');
-    expect(draft.mailtoHref.startsWith('mailto:jana%40example.cz?subject=')).toBe(true);
-    expect(draft.mailtoHref).toContain('body=');
   });
 
   it('omits an empty supplier e-mail line', () => {

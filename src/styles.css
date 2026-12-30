@@ -2452,13 +2452,6 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.email-manual-note {
-  margin: 1rem 0 0 !important;
-  color: var(--ink-soft);
-  font-size: 0.86rem;
-  line-height: 1.5;
-}
-
 /* --------------------------------------------------------------------------
    Customers
    -------------------------------------------------------------------------- */

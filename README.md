@@ -21,7 +21,7 @@ Aplikace je určená pro **neplátce DPH**: na fakturách je vždy uvedeno „Do
 - **PDF na A4** – česká diakritika (vestavěný font Source Sans 3), vybíratelný text, číslo faktury, data, údaje dodavatele a odběratele, případně řádek „Za studenta“, tabulka položek, celková částka, platební údaje, QR Platba u převodu na účet, volitelné logo, více stránek s opakovanou hlavičkou a čísly stránek.
 - **Náhled před vystavením** – vodoznak KONCEPT, bez konečného čísla a bez QR platby.
 - **QR Platba (SPD)** – generuje se jen u převodu na účet a jen z českého IBAN. Variabilní symbol se předvyplní z čísla faktury (lze zadat ručně).
-- **E-mailová šablona a odesílání přes Gmail** – tlačítko E-mail otevře okno s příjemcem (e-mail odběratele), předmětem a textem. Po propojení s Gmailem (Nastavení → Odesílání e-mailů přes Gmail) lze e-mail i s PDF přílohou odeslat přímo z aplikace přes Gmail API. Odesílá se z přihlášeného Gmail účtu, PDF faktury se přiloží automaticky a odeslání vyžaduje připojení k internetu. Záložní možností zůstává otevření e-mailového klienta přes `mailto:` (PDF se přikládá ručně), kopírování textu a stažení PDF.
+- **E-mailová šablona a odesílání přes Gmail** – tlačítko E-mail otevře okno s příjemcem (e-mail odběratele), předmětem a textem. E-mail i s PDF přílohou lze odeslat přímo z aplikace přes Gmail API (Nastavení → Odesílání e-mailů přes Gmail). Odesílá se z přihlášeného Gmail účtu, PDF faktury se přiloží automaticky a odeslání vyžaduje připojení k internetu. Text zprávy lze také zkopírovat nebo PDF stáhnout.
 - **Tisk** – „Otevřít pro tisk“ otevře PDF v novém panelu prohlížeče.
 - **Záloha a obnova** – export všech dat do souboru JSON (verze 2: nastavení, odběratelé, studenti, lekce, faktury) a import, který po potvrzení nahradí všechna data v aktuálním prohlížeči.
 - **Internet pro mailování** – aplikace nemá vlastní server; připojení k internetu je potřeba pro odesílání e-mailů přes Gmail (a při úplně prvním spuštění pro stažení závislostí a sestavení aplikace).
@@ -99,7 +99,7 @@ přes Gmail** (do `localStorage` daného prohlížeče) nebo dodat při buildu p
 - Aplikace žádá jen rozsahy `openid email` (zjistění adresy přihlášeného účtu) a `https://www.googleapis.com/auth/gmail.send` (odeslání e-mailu). Ke schránce nečte nic dalšího.
 - Access token platí přibližně hodinu a je uložený jen v paměti stránky – po obnovení stránky se při dalším odeslání znovu přihlásíte (bez opakovaného souhlasu). Client ID zůstává uložené.
 - Odesílání podléhá limitům Gmailu (denní počet zpráv, max. 25 MB na zprávu); faktura je řádově mnohem menší.
-- Když Gmail není nastavený nebo se odeslání nepodaří, okno e-mailu zobrazí srozumitelnou chybu a dál funguje ruční varianta přes `mailto:`.
+- Když se odeslání přes Gmail nepodaří, okno e-mailu zobrazí srozumitelnou chybu a e-mail můžete odeslat znovu.
 
 ---
 
@@ -123,7 +123,7 @@ přes Gmail** (do `localStorage` daného prohlížeče) nebo dodat při buildu p
 6. Na detailu vystavené faktury můžete:
    - **Stáhnout PDF** (soubor `Faktura-<číslo>.pdf`),
    - **Otevřít pro tisk**,
-   - **E-mail** – po nastavení Gmailu odeslat fakturu i s PDF přílohou přímo přes Gmail, případně zkopírovat text a otevřít e-mailového klienta (PDF přiložte ručně),
+   - **E-mail** – odeslat fakturu i s PDF přílohou přímo přes Gmail; text zprávy lze také zkopírovat nebo PDF stáhnout,
    - **Vytvořit podobnou fakturu** – nový koncept s dalším číslem,
    - **Stornovat fakturu** – volitelně s interní poznámkou (do PDF se nedostane). Číslo zůstává, PDF dostane vodoznak STORNOVÁNO a přijde o QR platbu. Stornovaná faktura se také odečte ze zůstatku hodin studenta.
 7. **Výuka** – přehled aktivních studentů: zbývající hodiny, nafakturováno, odučeno, poslední lekce a rychlé „+1 h“. V kartě studenta (Studenti → student) najdete kartu „Výuka a zbývající hodiny“ s podrobným zápisem lekcí (1 h, krok 0,5 h, max. 8 h) a odebíráním omylem zapsaných lekcí.
@@ -203,7 +203,7 @@ E2E testy spustí vlastní server na portu 47822 (`node scripts/serve.mjs --ensu
 - koncept, validace, ruční splatnost, náhled PDF s vodoznakem KONCEPT,
 - vystavení faktury a přidělení jedinečného čísla,
 - stažení PDF a kontrolu textu (česká diakritika, částky, data, „Dodavatel není plátcem DPH.“, QR platba, řádek „Za studenta“ jen při rozdílném jméně),
-- e-mailovou šablonu (`mailto:`) a odeslání přes Gmail API s PDF přílohou (v E2E testu jsou Google OAuth i Gmail API simulované přes `page.route`),
+- e-mailovou šablonu a odeslání přes Gmail API s PDF přílohou (v E2E testu jsou Google OAuth i Gmail API simulované přes `page.route`),
 - storno (číslo zůstává, vodoznak STORNOVÁNO, PDF bez QR),
 - „Vytvořit podobnou fakturu“ a další jedinečné číslo,
 - hotovostní fakturu bez QR a bez platebních údajů,

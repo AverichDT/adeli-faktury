@@ -496,14 +496,6 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
               <Download size={16} aria-hidden="true" />
               Stáhnout PDF
             </button>
-            <a
-              className={`btn ${gmailConfigured ? 'btn-secondary' : 'btn-primary'}`}
-              href={emailDraft.mailtoHref}
-              data-testid="email-mailto-link"
-            >
-              <Mail size={16} aria-hidden="true" />
-              Otevřít e-mailového klienta
-            </a>
             {gmailConfigured ? (
               <button
                 type="button"
@@ -558,10 +550,6 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
             </pre>
           </dd>
         </dl>
-        <p className="email-manual-note">
-          <strong>Ruční odeslání:</strong> tlačítko „Otevřít e-mailového klienta“ otevře váš e-mailový klient; PDF
-          stáhnete tlačítkem „Stáhnout PDF“ a přiložíte ho ručně.
-        </p>
       </Modal>
 
       {/* Void modal ------------------------------------------------------ */}
