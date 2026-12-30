@@ -5,11 +5,12 @@ import { validateNumberPattern } from './numbering';
 import type {
   InvoiceFormValues,
   PartyDetails,
+  StudentStatus,
   SupplierSettings,
   ValidationIssue,
 } from './types';
 import { calculateLineAmountHaler, countDecimalPlaces, parseDecimal } from './money';
-import { isIsoDate } from './dates';
+import { isIsoDate, todayIso } from './dates';
 import { validateVariableSymbol } from './numbering';
 
 function checkParty(
@@ -86,19 +87,58 @@ export function validateSupplierSettings(
   return issues;
 }
 
-/** Billing details of an invoiced party (odběratel). */
-export function validatePayer(input: PartyDetails & { note: string }): ValidationIssue[] {
+export interface PayerValidationInput extends PartyDetails {
+  note: string;
+  defaultLineDescription?: string;
+  defaultLineUnitPrice?: string;
+}
+
+/** Billing details of an invoiced party (odběratel) and optional invoice-line defaults. */
+export function validatePayer(input: PayerValidationInput): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const push = (path: string, message: string) => issues.push({ path, message });
   checkParty(input, push, { nameLabel: 'odběratele' });
   if (input.note.trim().length > LIMITS.maxCustomerNote) {
     push('note', `Poznámka může mít nejvýše ${LIMITS.maxCustomerNote} znaků.`);
   }
+  if (input.defaultLineDescription !== undefined) {
+    const description = input.defaultLineDescription.trim();
+    if (description.length > LIMITS.maxLineDescription) {
+      push('defaultLineDescription', `Výchozí popis řádku může mít nejvýše ${LIMITS.maxLineDescription} znaků.`);
+    }
+  }
+  if (input.defaultLineUnitPrice !== undefined) {
+    const rawPrice = input.defaultLineUnitPrice.trim();
+    if (rawPrice) {
+      const price = parseDecimal(rawPrice);
+      const priceDecimals = countDecimalPlaces(rawPrice);
+      if (
+        !price ||
+        price.lessThanOrEqualTo(0) ||
+        priceDecimals == null ||
+        priceDecimals > LIMITS.priceDecimals ||
+        price.times(100).greaterThan(LIMITS.maxUnitPriceHaler)
+      ) {
+        push(
+          'defaultLineUnitPrice',
+          `Zadejte kladnou cenu za jednotku (max. ${LIMITS.priceDecimals} desetinná místa).`,
+        );
+      }
+    }
+  }
   return issues;
 }
 
+export interface StudentValidationInput {
+  name: string;
+  note: string;
+  email?: string;
+  birthday?: string;
+  status?: StudentStatus;
+}
+
 /** A student only needs a name; the payer is optional and checked by the repository. */
-export function validateStudent(input: { name: string; note: string }): ValidationIssue[] {
+export function validateStudent(input: StudentValidationInput): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const push = (path: string, message: string) => issues.push({ path, message });
   const name = input.name.trim();
@@ -108,6 +148,23 @@ export function validateStudent(input: { name: string; note: string }): Validati
   }
   if (input.note.trim().length > LIMITS.maxStudentNote) {
     push('note', `Poznámka může mít nejvýše ${LIMITS.maxStudentNote} znaků.`);
+  }
+  if (input.email !== undefined) {
+    const email = input.email.trim();
+    if (email && !isValidEmail(email)) {
+      push('email', 'Zadejte platnou e-mailovou adresu.');
+    }
+    if (email.length > 254) push('email', 'E-mail může mít nejvýše 254 znaků.');
+  }
+  if (input.birthday !== undefined) {
+    const birthday = input.birthday.trim();
+    if (birthday) {
+      if (!isIsoDate(birthday)) {
+        push('birthday', 'Zadejte platné datum narození.');
+      } else if (birthday > todayIso()) {
+        push('birthday', 'Datum narození nesmí být v budoucnosti.');
+      }
+    }
   }
   return issues;
 }
@@ -161,9 +218,6 @@ export function validateInvoiceForIssue(
 
   if (!values.dueDate) push('dueDate', 'Zadejte datum splatnosti.');
   else if (!isIsoDate(values.dueDate)) push('dueDate', 'Zadejte platné datum splatnosti.');
-
-  if (!values.supplyDate) push('supplyDate', 'Zadejte datum uskutečnění plnění.');
-  else if (!isIsoDate(values.supplyDate)) push('supplyDate', 'Zadejte platné datum uskutečnění plnění.');
 
   if (isIsoDate(values.issueDate) && isIsoDate(values.dueDate) && values.dueDate < values.issueDate) {
     push('dueDate', 'Datum splatnosti nesmí být dříve než datum vystavení.');

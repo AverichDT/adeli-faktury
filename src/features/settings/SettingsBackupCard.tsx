@@ -84,6 +84,7 @@ export function SettingsBackupCard({ fileInputRef }: SettingsBackupCardProps) {
   const counts = pendingBackup
     ? {
         issued: pendingBackup.data.invoices.filter((invoice) => invoice.status === 'issued').length,
+        paid: pendingBackup.data.invoices.filter((invoice) => invoice.status === 'paid').length,
         voided: pendingBackup.data.invoices.filter((invoice) => invoice.status === 'voided').length,
         draft: pendingBackup.data.invoices.filter((invoice) => invoice.status === 'draft').length,
       }
@@ -186,7 +187,7 @@ export function SettingsBackupCard({ fileInputRef }: SettingsBackupCardProps) {
               </li>
               <li>
                 Faktury celkem: <strong>{pendingBackup.data.invoices.length}</strong> (vystavené {counts.issued},
-                stornované {counts.voided}, koncepty {counts.draft})
+                zaplacené {counts.paid}, stornované {counts.voided}, koncepty {counts.draft})
               </li>
               <li>
                 Dodavatel:{' '}

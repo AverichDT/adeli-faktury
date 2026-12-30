@@ -7,7 +7,7 @@ import type { Invoice, Lesson } from './types';
  * Attendance / hour capital rules.
  *
  * Balance of a student is always derived (never stored):
- *   remaining = Σ quantities of ALL lines on issued invoices of the student
+ *   remaining = Σ quantities of ALL lines on issued or paid invoices of the student
  *             − Σ hours of lesson entries of the student
  *
  * Drafts and voided invoices contribute 0, so voiding an invoice subtracts its
@@ -62,11 +62,11 @@ export function formatHours(hours: Decimal | string | null | undefined): string 
   return `${hoursFormatter.format(safe)}\u00a0h`;
 }
 
-/** Sum of quantities of all lines on issued invoices linked to the student. */
+/** Sum of quantities of all lines on issued or paid invoices linked to the student. */
 export function invoicedHoursForStudent(invoices: readonly Invoice[], studentId: string): Decimal {
   let total = new Decimal(0);
   for (const invoice of invoices) {
-    if (invoice.status !== 'issued' || invoice.studentId !== studentId) continue;
+    if ((invoice.status !== 'issued' && invoice.status !== 'paid') || invoice.studentId !== studentId) continue;
     for (const line of invoice.lines) {
       const quantity = parseDecimal(line.quantity);
       if (quantity) total = total.plus(quantity);

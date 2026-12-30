@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Ban,
+  CircleCheck,
   Copy,
   Download,
   ExternalLink,
@@ -11,10 +12,11 @@ import {
   Mail,
   RefreshCw,
   Receipt,
+  RotateCcw,
   Send,
 } from 'lucide-react';
 import { useInvoice } from '../../data/hooks';
-import { duplicateInvoiceAsDraft, voidInvoice } from '../../data/repositories';
+import { duplicateInvoiceAsDraft, setInvoicePaid, voidInvoice } from '../../data/repositories';
 import { formatDateCs, formatDateTimeCs } from '../../domain/dates';
 import { buildInvoiceEmailDraft, buildPdfFileName } from '../../domain/email';
 import { errorMessage, ValidationError } from '../../domain/errors';
@@ -127,10 +129,29 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
   /* ------------------------ Duplicate / void ------------------------ */
 
   const [duplicating, setDuplicating] = useState(false);
+  const [paidBusy, setPaidBusy] = useState(false);
   const [voidOpen, setVoidOpen] = useState(false);
   const [voidReason, setVoidReason] = useState('');
   const [voidBusy, setVoidBusy] = useState(false);
   const [voidError, setVoidError] = useState<string | null>(null);
+
+  const handleTogglePaid = async () => {
+    if (paidBusy) return;
+    const wasPaid = invoice.status === 'paid';
+    setPaidBusy(true);
+    try {
+      await setInvoicePaid(invoice.id, !wasPaid);
+      notify(
+        wasPaid
+          ? `Faktura č. ${number} už není označená jako zaplacená.`
+          : `Faktura č. ${number} byla označena jako zaplacená.`,
+      );
+    } catch (error) {
+      notify(errorMessage(error, 'Stav zaplacení se nepodařilo změnit.'), 'error');
+    } finally {
+      setPaidBusy(false);
+    }
+  };
 
   const handleDuplicate = async () => {
     setDuplicating(true);
@@ -243,7 +264,9 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
   /* ------------------------------ Render ---------------------------- */
 
   const isVoided = invoice.status === 'voided';
+  const isPaid = invoice.status === 'paid';
   const isIssued = invoice.status === 'issued';
+  const isFinalized = isIssued || isPaid;
   const hasCustomerEmail = Boolean(buyer?.email);
 
   return (
@@ -255,7 +278,9 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
 
       <div className="page-header">
         <div>
-          <p className="eyebrow">{isVoided ? 'Stornovaná faktura' : 'Vystavená faktura'}</p>
+          <p className="eyebrow">
+            {isVoided ? 'Stornovaná faktura' : isPaid ? 'Zaplacená faktura' : 'Vystavená faktura'}
+          </p>
           <div className="title-line">
             <h1 className="page-title">Faktura č. {number}</h1>
             <StatusBadge status={invoice.status} />
@@ -287,7 +312,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
           <ExternalLink size={17} aria-hidden="true" />
           Otevřít pro tisk
         </button>
-        {isIssued ? (
+        {isFinalized ? (
           <button
             type="button"
             className="btn btn-secondary"
@@ -299,17 +324,47 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
             E-mail
           </button>
         ) : null}
+        {isFinalized ? (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleTogglePaid}
+            disabled={paidBusy}
+            data-testid="invoice-toggle-paid"
+          >
+            {isPaid ? (
+              <RotateCcw size={17} aria-hidden="true" />
+            ) : (
+              <CircleCheck size={17} aria-hidden="true" />
+            )}
+            {paidBusy
+              ? 'Ukládám…'
+              : isPaid
+                ? 'Zrušit označení jako zaplaceno'
+                : 'Označit jako zaplaceno'}
+          </button>
+        ) : null}
         <button type="button" className="btn btn-secondary" onClick={handleDuplicate} disabled={duplicating}>
           <FilePlus2 size={17} aria-hidden="true" />
           {duplicating ? 'Vytvářím koncept…' : 'Vytvořit podobnou fakturu'}
         </button>
-        {isIssued ? (
+        {isFinalized ? (
           <button type="button" className="btn btn-danger-outline" onClick={openVoidDialog}>
             <Ban size={17} aria-hidden="true" />
             Stornovat fakturu
           </button>
         ) : null}
       </div>
+
+      {isPaid ? (
+        <Alert tone="success" title="Faktura je zaplacená">
+          <p>
+            Faktura č. <strong>{number}</strong> byla označena jako zaplacená
+            {invoice.paidAt ? ` ${formatDateTimeCs(invoice.paidAt)}` : ''}. PDF zaplacené faktury obsahuje odznak
+            ZAPLACENO a neobsahuje QR platbu.
+          </p>
+        </Alert>
+      ) : null}
 
       {isVoided ? (
         <Alert tone="warning" title="Tato faktura je stornovaná a neplatná">
@@ -326,7 +381,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
         </Alert>
       ) : null}
 
-      {!hasCustomerEmail && isIssued ? (
+      {!hasCustomerEmail && isFinalized ? (
         <Alert tone="info" title="Odběratel nemá e-mail">
           E-mailovou šablonu půjde otevřít, jakmile odběrateli doplníte e-mail v jeho kartě. PDF můžete poslat i
           ručně – stačí ho stáhnout.
@@ -410,8 +465,6 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
               <dd>{formatDateCs(invoice.issueDate)}</dd>
               <dt>Datum splatnosti</dt>
               <dd>{formatDateCs(invoice.dueDate)}</dd>
-              <dt>Datum uskutečnění plnění</dt>
-              <dd>{formatDateCs(invoice.supplyDate)}</dd>
               <dt>Forma úhrady</dt>
               <dd>{invoice.paymentMethod === 'bank_transfer' ? 'Převodem na účet' : 'Hotově'}</dd>
               {invoice.variableSymbol ? (
@@ -440,6 +493,12 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
               ) : null}
               <dt>Vystaveno</dt>
               <dd>{formatDateTimeCs(invoice.issuedAt)}</dd>
+              {invoice.paidAt ? (
+                <>
+                  <dt>Zaplaceno</dt>
+                  <dd>{formatDateTimeCs(invoice.paidAt)}</dd>
+                </>
+              ) : null}
               {isVoided ? (
                 <>
                   <dt>Stornováno</dt>
@@ -570,6 +629,12 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
           znovu nepřidělí. Fakturu nebude možné vrátit zpět ani znovu vystavit – pokud potřebujete novou, použijte
           „Vytvořit podobnou fakturu“.
         </p>
+        {isPaid ? (
+          <p>
+            Faktura je označená jako <strong>zaplacená</strong>. Stornováním ji označíte jako neplatnou; datum
+            zaplacení zůstane v detailu jako historický údaj.
+          </p>
+        ) : null}
         <p className="muted">
           PDF stornované faktury dostane vodoznak STORNOVÁNO, text „Faktura je stornovaná a neplatná.“ a nebude
           obsahovat QR platbu.

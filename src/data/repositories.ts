@@ -22,6 +22,7 @@ import type {
   PartyDetails,
   Payer,
   Student,
+  StudentStatus,
   SupplierSettings,
 } from '../domain/types';
 import {
@@ -34,7 +35,11 @@ import { formatPostalCode } from '../domain/czech';
 import { newId } from '../lib/id';
 import { db } from './db';
 
-export type PayerFormValues = PartyDetails & { note: string };
+export type PayerFormValues = PartyDetails & {
+  note: string;
+  defaultLineDescription?: string;
+  defaultLineUnitPrice?: string;
+};
 
 /** How the student's default payer is resolved when saving the student form. */
 export type StudentPayerLink =
@@ -45,6 +50,9 @@ export type StudentPayerLink =
 export interface StudentFormValues {
   name: string;
   note: string;
+  email?: string;
+  birthday?: string;
+  status?: StudentStatus;
   payer: StudentPayerLink;
 }
 
@@ -62,10 +70,14 @@ function normalizeParty<T extends PartyDetails>(party: T): T {
   };
 }
 
-export function normalizePayerValues(values: PayerFormValues): PayerFormValues {
+export function normalizePayerValues(
+  values: PayerFormValues,
+): PayerFormValues & { defaultLineDescription: string; defaultLineUnitPrice: string } {
   return {
     ...normalizeParty(values),
     note: values.note.trim(),
+    defaultLineDescription: (values.defaultLineDescription ?? '').trim(),
+    defaultLineUnitPrice: (values.defaultLineUnitPrice ?? '').trim(),
   };
 }
 
@@ -207,28 +219,36 @@ export async function saveStudent(
       payerId = payer.id;
     }
 
+    const status = values.status ?? existing?.status ?? 'regular';
+    const endedAt =
+      status === 'ended' ? (existing?.status === 'ended' ? existing.endedAt ?? now : now) : null;
     const student: Student = {
       id: existing?.id ?? newId(),
       name: values.name.trim(),
       note: values.note.trim(),
+      email: (values.email ?? '').trim(),
+      birthday: (values.birthday ?? '').trim(),
+      status,
+      endedAt,
       payerId,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
-      archivedAt: existing?.archivedAt ?? null,
     };
     await db.students.put(student);
     return student;
   });
 }
 
-export async function setStudentArchived(id: string, archived: boolean): Promise<Student> {
+export async function setStudentStatus(id: string, status: StudentStatus): Promise<Student> {
   return db.transaction('rw', db.students, async () => {
     const existing = await db.students.get(id);
     if (!existing) throw new Error('Student nebyl nalezen.');
     const now = new Date().toISOString();
+    const endedAt = status === 'ended' ? (existing.status === 'ended' ? existing.endedAt ?? now : now) : null;
     const updated: Student = {
       ...existing,
-      archivedAt: archived ? now : null,
+      status,
+      endedAt,
       updatedAt: now,
     };
     await db.students.put(updated);
@@ -286,8 +306,8 @@ export async function addLesson(
   return db.transaction('rw', db.students, db.lessons, async () => {
     const student = await db.students.get(studentId);
     if (!student) throw new Error('Student nebyl nalezen.');
-    if (student.archivedAt !== null) {
-      throw new Error('Archivovanému studentovi nelze přidat lekci. Nejprve ho obnovte mezi aktivní.');
+    if (student.status === 'ended') {
+      throw new Error('Ukončenému studentovi nelze přidat lekci. Nejprve ho obnovte mezi aktivní.');
     }
     const lesson: Lesson = {
       id: newId(),
@@ -335,7 +355,6 @@ export async function saveDraftInvoice(
       buyer: null,
       issueDate: values.issueDate,
       dueDate: values.dueDate,
-      supplyDate: values.supplyDate,
       dueDateIsManual: Boolean(values.dueDateIsManual),
       paymentMethod: values.paymentMethod,
       variableSymbol: values.variableSymbol.trim(),
@@ -345,6 +364,7 @@ export async function saveDraftInvoice(
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
       issuedAt: null,
+      paidAt: null,
       voidedAt: null,
       voidReason: '',
     };
@@ -446,7 +466,6 @@ export async function issueInvoice(
             buyer: payerSnapshot(payer),
             issueDate: values.issueDate,
             dueDate: values.dueDate,
-            supplyDate: values.supplyDate,
             dueDateIsManual: Boolean(values.dueDateIsManual),
             paymentMethod: values.paymentMethod,
             variableSymbol,
@@ -456,6 +475,7 @@ export async function issueInvoice(
             createdAt: existing?.createdAt ?? now,
             updatedAt: now,
             issuedAt: now,
+            paidAt: null,
             voidedAt: null,
             voidReason: '',
           };
@@ -490,7 +510,9 @@ export async function voidInvoice(id: string, reason: string): Promise<Invoice> 
     const existing = await db.invoices.get(id);
     if (!existing) throw new Error('Faktura nebyla nalezena.');
     if (existing.status === 'voided') throw new Error('Faktura je už stornovaná.');
-    if (existing.status !== 'issued') throw new Error('Stornovat lze pouze vystavenou fakturu.');
+    if (existing.status !== 'issued' && existing.status !== 'paid') {
+      throw new Error('Stornovat lze pouze vystavenou nebo zaplacenou fakturu.');
+    }
     const updated: Invoice = {
       ...existing,
       status: 'voided',
@@ -499,6 +521,59 @@ export async function voidInvoice(id: string, reason: string): Promise<Invoice> 
       updatedAt: now,
     };
     await db.invoices.put(updated);
+    return updated;
+  });
+}
+
+/** Marks an issued invoice as paid or returns a paid invoice back to issued. */
+export async function setInvoicePaid(id: string, paid: boolean, now = new Date()): Promise<Invoice> {
+  return db.transaction('rw', db.invoices, async () => {
+    const existing = await db.invoices.get(id);
+    if (!existing) throw new Error('Faktura nebyla nalezena.');
+    const timestamp = now.toISOString();
+    if (paid) {
+      if (existing.status === 'paid') return existing;
+      if (existing.status !== 'issued') throw new Error('Jako zaplacenou lze označit pouze vystavenou fakturu.');
+      const updated: Invoice = {
+        ...existing,
+        status: 'paid',
+        paidAt: timestamp,
+        updatedAt: timestamp,
+      };
+      await db.invoices.put(updated);
+      return updated;
+    }
+    if (existing.status === 'issued') return existing;
+    if (existing.status !== 'paid') throw new Error('Zrušit označení zaplacení lze pouze u zaplacené faktury.');
+    const updated: Invoice = {
+      ...existing,
+      status: 'issued',
+      paidAt: null,
+      updatedAt: timestamp,
+    };
+    await db.invoices.put(updated);
+    return updated;
+  });
+}
+
+/** Marks the selected issued invoices as paid in a single transaction; others are skipped. */
+export async function markInvoicesAsPaid(ids: readonly string[], now = new Date()): Promise<Invoice[]> {
+  if (ids.length === 0) return [];
+  return db.transaction('rw', db.invoices, async () => {
+    const timestamp = now.toISOString();
+    const updated: Invoice[] = [];
+    for (const id of new Set(ids)) {
+      const existing = await db.invoices.get(id);
+      if (!existing || existing.status !== 'issued') continue;
+      const invoice: Invoice = {
+        ...existing,
+        status: 'paid',
+        paidAt: timestamp,
+        updatedAt: timestamp,
+      };
+      await db.invoices.put(invoice);
+      updated.push(invoice);
+    }
     return updated;
   });
 }
@@ -528,7 +603,6 @@ export async function duplicateInvoiceAsDraft(sourceId: string): Promise<Invoice
       buyer: null,
       issueDate: today,
       dueDate: addDaysIso(today, dueDays),
-      supplyDate: today,
       dueDateIsManual: false,
       paymentMethod: source.paymentMethod,
       variableSymbol: '',
@@ -538,6 +612,7 @@ export async function duplicateInvoiceAsDraft(sourceId: string): Promise<Invoice
       createdAt: now,
       updatedAt: now,
       issuedAt: null,
+      paidAt: null,
       voidedAt: null,
       voidReason: '',
     };

@@ -15,6 +15,8 @@ export function emptyPayerFormValues(): PayerFormValues {
     email: '',
     phone: '',
     note: '',
+    defaultLineDescription: '',
+    defaultLineUnitPrice: '',
   };
 }
 
@@ -29,6 +31,8 @@ export function payerToFormValues(payer: PayerFormValues): PayerFormValues {
     email: payer.email,
     phone: payer.phone,
     note: payer.note,
+    defaultLineDescription: payer.defaultLineDescription,
+    defaultLineUnitPrice: payer.defaultLineUnitPrice,
   };
 }
 
@@ -39,6 +43,8 @@ interface PayerFormFieldsProps {
   idPrefix: string;
   /** Hides the internal note (used for inline creation of a payer from a student). */
   hideNote?: boolean;
+  /** Hides the default invoice-line fields in compact inline forms. */
+  hideInvoiceDefaults?: boolean;
 }
 
 /** Shared payer billing fields used by the payer form, quick-add and student form. */
@@ -48,6 +54,7 @@ export function PayerFormFields({
   onChange,
   idPrefix,
   hideNote = false,
+  hideInvoiceDefaults = false,
 }: PayerFormFieldsProps) {
   const id = (name: string) => `${idPrefix}-${name}`;
   return (
@@ -165,6 +172,49 @@ export function PayerFormFields({
           placeholder="+420 777 123 456"
         />
       </Field>
+
+      {hideInvoiceDefaults ? null : (
+        <>
+          <Field
+            label="Výchozí popis řádku faktury"
+            htmlFor={id('defaultLineDescription')}
+            error={errors.defaultLineDescription}
+            hint="Nepovinné. Předvyplní popis prvního řádku při vytváření nové faktury pro tohoto odběratele."
+            className="span-2"
+          >
+            <input
+              id={id('defaultLineDescription')}
+              className="input"
+              type="text"
+              autoComplete="off"
+              maxLength={LIMITS.maxLineDescription}
+              value={values.defaultLineDescription ?? ''}
+              aria-invalid={Boolean(errors.defaultLineDescription)}
+              onChange={(event) => onChange('defaultLineDescription', event.target.value)}
+              placeholder="Např. Výuka angličtiny – měsíc"
+            />
+          </Field>
+          <Field
+            label="Výchozí cena za jednotku (Kč)"
+            htmlFor={id('defaultLineUnitPrice')}
+            error={errors.defaultLineUnitPrice}
+            hint="Nepovinné. Předvyplní cenu prvního řádku; množství zůstane 1."
+          >
+            <input
+              id={id('defaultLineUnitPrice')}
+              className="input"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              maxLength={16}
+              value={values.defaultLineUnitPrice ?? ''}
+              aria-invalid={Boolean(errors.defaultLineUnitPrice)}
+              onChange={(event) => onChange('defaultLineUnitPrice', event.target.value)}
+              placeholder="Např. 350"
+            />
+          </Field>
+        </>
+      )}
 
       {hideNote ? null : (
         <Field

@@ -18,7 +18,8 @@ import { useInvoices, usePayer, useStudents } from '../../data/hooks';
 import { setPayerArchived } from '../../data/repositories';
 import { formatDateCs, formatDateTimeCs } from '../../domain/dates';
 import { errorMessage } from '../../domain/errors';
-import { formatMoney } from '../../domain/money';
+import { formatMoney, formatPriceCs } from '../../domain/money';
+import { STUDENT_STATUS_LABELS } from '../../domain/students';
 import { Alert, EmptyState, LoadingBlock, StatusBadge } from '../../components/ui';
 import { ConfirmDialog } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
@@ -213,6 +214,22 @@ export function PayerDetailPage() {
                 <span className="muted">Neuveden</span>
               )}
             </dd>
+            <dt>Výchozí řádek faktury</dt>
+            <dd>
+              {payer.defaultLineDescription || payer.defaultLineUnitPrice ? (
+                <>
+                  {payer.defaultLineDescription || <span className="muted">Bez výchozího popisu</span>}
+                  {payer.defaultLineUnitPrice ? (
+                    <>
+                      {' · '}
+                      <strong>{formatPriceCs(payer.defaultLineUnitPrice)} Kč</strong> za jednotku
+                    </>
+                  ) : null}
+                </>
+              ) : (
+                <span className="muted">Nenastaveno</span>
+              )}
+            </dd>
           </dl>
 
           {payer.note ? (
@@ -264,7 +281,9 @@ export function PayerDetailPage() {
                     <div className="history-main">
                       <div className="history-number-line">
                         <span className="history-number">{student.name}</span>
-                        {student.archivedAt ? <span className="badge badge-draft">Archivovaný</span> : null}
+                        <span className={`badge badge-student-${student.status}`}>
+                          {STUDENT_STATUS_LABELS[student.status]}
+                        </span>
                       </div>
                       {student.note ? <p className="history-dates">{student.note}</p> : null}
                     </div>

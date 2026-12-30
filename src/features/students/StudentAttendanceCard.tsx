@@ -27,7 +27,7 @@ interface StudentAttendanceCardProps {
 
 export function StudentAttendanceCard({ student, invoices, lessons }: StudentAttendanceCardProps) {
   const { notify } = useToast();
-  const isArchived = student.archivedAt !== null;
+  const isEnded = student.status === 'ended';
   const attendance = useMemo(
     () => computeStudentAttendance(student.id, invoices, lessons),
     [student.id, invoices, lessons],
@@ -145,9 +145,9 @@ export function StudentAttendanceCard({ student, invoices, lessons }: StudentAtt
           </div>
         </div>
 
-        {isArchived ? (
+        {isEnded ? (
           <p className="attendance-archived-note">
-            Student je archivovaný – přidávat nové lekce nelze. Stávající lekce můžete dál odebírat, například při
+            Student je ukončený – přidávat nové lekce nelze. Stávající lekce můžete dál odebírat, například při
             opravě omylu.
           </p>
         ) : (

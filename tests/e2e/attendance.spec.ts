@@ -195,15 +195,15 @@ test('výuka: hodiny ze všech řádků, rychlé lekce, přečerpání, odebran�
   await expect(annaRemainingRow).toContainText('-2,5');
   await expect(annaRemainingRow).toContainText('přečerpáno');
 
-  /* Archivovaný student se v přehledu nezobrazuje, karta zůstává funkční ---- */
+  /* Ukončený student se v přehledu nezobrazuje, karta zůstává funkční ------ */
   await page.goto(`/studenti/${annaId}`);
   await expect(page.getByRole('heading', { level: 1, name: ANNA.name })).toBeVisible();
-  await page.getByRole('button', { name: 'Archivovat', exact: true }).click();
+  await page.getByRole('button', { name: 'Ukončit studium', exact: true }).click();
   const archiveDialog = page.locator('dialog.modal[open]');
-  await expect(archiveDialog.getByRole('heading', { name: 'Archivovat studenta?' })).toBeVisible();
+  await expect(archiveDialog.getByRole('heading', { name: 'Ukončit studium?' })).toBeVisible();
   await archiveDialog.getByTestId('confirm-action').click();
   await expect(page.locator('dialog.modal[open]')).toHaveCount(0);
-  await expect(page.locator('.title-line .badge')).toHaveText('Archivovaný');
+  await expect(page.locator('.title-line .badge')).toHaveText('Ukončeno');
   await expect(page.locator('.attendance-archived-note')).toBeVisible();
   await expect(page.locator('#lesson-hours')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Přidat lekci' })).toHaveCount(0);
@@ -233,8 +233,8 @@ test('výuka: hodiny ze všech řádků, rychlé lekce, přečerpání, odebran�
 
   // Obnovení mezi aktivní studenty vrátí řádek i lekce do přehledu.
   await page.goto(`/studenti/${annaId}`);
-  await page.getByRole('button', { name: 'Obnovit studenta' }).click();
-  await expect(page.locator('.title-line .badge')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Obnovit mezi aktivní' }).click();
+  await expect(page.locator('.title-line .badge')).toHaveText('Pravidelný');
   await expect(page.locator('#lesson-hours')).toHaveValue('1');
   await expect(annaRemaining).toContainText('-1');
   await expect(annaRemaining).toContainText('přečerpáno');

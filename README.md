@@ -1,29 +1,30 @@
 # Faktury – Adéla
 
-Lokální česká aplikace pro vystavování faktur za výuku anglického jazyka a evidenci odučených lekcí. Běží ve vašem počítači a v prohlížeči – nemá vlastní backend ani databázi. Všechna data (nastavení dodavatele, odběratelé, studenti, lekce, koncepty, vystavené i stornované faktury) jsou uložená v IndexedDB přímo v profilu vašeho prohlížeče. Jediné, co aplikace může odeslat mimo prohlížeč, jsou e-maily, které sami odešlete přes Gmail – proto se u mailování vždy počítá s připojením k internetu.
+Lokální česká aplikace pro vystavování faktur za výuku anglického jazyka a evidenci odučených lekcí. Běží ve vašem počítači a v prohlížeči – nemá vlastní backend ani databázi. Všechna data (nastavení dodavatele, odběratelé, studenti, lekce, koncepty, vystavené, zaplacené i stornované faktury) jsou uložená v IndexedDB přímo v profilu vašeho prohlížeče. Jediné, co aplikace může odeslat mimo prohlížeč, jsou e-maily, které sami odešlete přes Gmail – proto se u mailování vždy počítá s připojením k internetu.
 
-Aplikace je určená pro **neplátce DPH**: na fakturách je vždy uvedeno „Dodavatel není plátcem DPH.“, nepočítá se DPH a nikde se nepoužívá označení „Daňový doklad“.
+Aplikace je určená pro **neplátce DPH**: v patičce faktury je vždy uvedeno „Fyzická osoba zapsaná v živnostenském rejstříku. Neplátce DPH.“, nepočítá se DPH a nikde se nepoužívá označení „Daňový doklad“.
 
 ---
 
 ## Co aplikace umí
 
 - **Nastavení dodavatele** – jméno, adresa, nepovinné IČO/DIČ, e-mail, telefon, číslo účtu a IBAN, výchozí splatnost, výchozí jednotka, číslování faktur a volitelné logo.
-- **Odběratelé** – kdo faktury hradí (rodiče, firmy i studenti, kteří platí sami). Seznam s vyhledáváním, přidání, úprava, archivace a obnovení, historie faktur a přehled studentů, které odběratel hradí. Archivovaný odběratel se nenabízí u nové faktury ani u nového studenta, jeho údaje a historie zůstávají zachované.
-- **Studenti** – komu probíhá výuka. U každého studenta lze vybrat výchozího odběratele, nebo ho rovnou vytvořit (student hradí sám – jméno se převezme ze studenta, nebo hradí jiná osoba). Seznam s hledáním, archivace a obnovení. Archivovaný student se nezobrazuje v přehledu Výuka ani v nabídce u nových faktur; jeho zůstatek, lekce a historie zůstávají.
-- **Výuka (evidence hodin)** – přehled aktivních studentů a jejich zbývajících hodin. Zbývající hodiny = součet množství všech položek na **vystavených** fakturách studenta mínus součet odučených lekcí. Koncepty ani stornované faktury se nepočítají. Záporný zůstatek je povolený a zobrazí se červeně jako „přečerpáno“. Studenti, které hradí stejný odběratel, mají každý vlastní zůstatek.
+- **Odběratelé** – kdo faktury hradí (rodiče, firmy i studenti, kteří platí sami). Seznam s vyhledáváním, přidání, úprava, archivace a obnovení, historie faktur a přehled studentů, které odběratel hradí. Archivovaný odběratel se nenabízí u nové faktury ani u nového studenta, jeho údaje a historie zůstávají zachované. U odběratele lze nastavit **výchozí popis řádku faktury** a **výchozí cenu za jednotku**, které se předvyplní do první položky nové faktury pro tohoto odběratele (ručně upravený řádek se nepřepisuje).
+- **Studenti** – komu probíhá výuka. U každého studenta lze vybrat výchozího odběratele, nebo ho rovnou vytvořit (student hradí sám – jméno se převezme ze studenta, nebo hradí jiná osoba). Dále má nepovinný **e-mail** (např. pro přístup ke Google Disku učitele) a **datum narození**. Stav studenta je *Pravidelný*, *Nepravidelný*, *Pauza* nebo *Ukončeno*; všechny stavy kromě *Ukončeno* se považují za aktivní. Seznam má záložky Aktivní / Ukončené, odznaky stavu a hledání, které filtruje i podle názvu stavu. Ukončený student se nezobrazuje v přehledu Výuka ani v nabídce u nových faktur; jeho zůstatek, lekce a historie zůstávají.
+- **Výuka (evidence hodin)** – přehled aktivních studentů a jejich zbývajících hodin. Zbývající hodiny = součet množství všech položek na **vystavených a zaplacených** fakturách studenta mínus součet odučených lekcí. Koncepty ani stornované faktury se nepočítají. Záporný zůstatek je povolený a zobrazí se červeně jako „přečerpáno“. Studenti, které hradí stejný odběratel, mají každý vlastní zůstatek. V detailu studenta jsou vlevo údaje studenta a pod nimi historie faktur, vpravo jen výuka a zbývající hodiny.
 - **Lekce** – v kartě studenta lze zapsat odučenou lekci (výchozí 1 h, krokování po 0,5 h, volitelný vstup, max. 8 h na lekci) a omylem zapsanou lekci odebrat (s potvrzením). V přehledu Výuka je rychlé tlačítko „+1 h“.
-- **Faktury** – koncept (lze upravit nebo smazat) → vystavená faktura (neměnná, s jedinečným pořadovým číslem a uloženým snímkem údajů) → stornovaná faktura (číslo zůstává, PDF má vodoznak STORNOVÁNO a nemá QR platbu).
+- **Faktury** – koncept (lze upravit nebo smazat) → vystavená faktura (neměnná, s jedinečným pořadovým číslem a uloženým snímkem údajů) → **zaplacená** faktura (ručně přepínaný stav, PDF má odznak ZAPLACENO a nemá QR platbu) → stornovaná faktura (číslo zůstává, PDF má vodoznak STORNOVÁNO a nemá QR platbu). Stornovat lze i zaplacenou fakturu.
   - U faktury se vybírá **student** (komu se učilo) a **odběratel** (kdo hradí). Při výběru studenta se předvyplní jeho výchozí odběratel, u konkrétní faktury ho lze změnit.
   - Student se na fakturu vytiskne jako „Za studenta: …“ jen tehdy, když se jeho jméno liší od jména odběratele (student hradí sám → řádek se nevytiskne).
   - Oba údaje se ukládají jako snímek při vystavení, pozdější změny v kartách je nemění.
-- **„Vytvořit podobnou fakturu“** – z vystavené nebo stornované faktury vytvoří nový koncept s novými daty vystavení a splatnosti.
-- **PDF na A4** – česká diakritika (vestavěný font Source Sans 3), vybíratelný text, číslo faktury, data, údaje dodavatele a odběratele, případně řádek „Za studenta“, tabulka položek, celková částka, platební údaje, QR Platba u převodu na účet, volitelné logo, více stránek s opakovanou hlavičkou a čísly stránek.
+  - V přehledu faktur lze vybrat více finálních faktur najednou a **hromadně je označit jako zaplacené** nebo **stáhnout jejich PDF** (vícenásobné stažení souborů; prohlížeč může poprvé požádat o povolení stahování více souborů).
+- **„Vytvořit podobnou fakturu“** – z vystavené, zaplacené nebo stornované faktury vytvoří nový koncept s novými daty vystavení a splatnosti.
+- **PDF na A4** – česká diakritika (vestavěný font Source Sans 3), vybíratelný text, číslo faktury, datum vystavení a splatnosti (bez data uskutečnění plnění), údaje dodavatele a odběratele, případně řádek „Za studenta“, tabulka položek bez sloupce jednotky, celková částka, platební údaje, QR Platba u převodu na účet, volitelné logo, více stránek s opakovanou hlavičkou. V patičce je text „Fyzická osoba zapsaná v živnostenském rejstříku. Neplátce DPH.“ a vpravo „Vystavil: {jméno dodavatele}“ místo čísel stránek. Primární barvou webu i faktury je levandulová (zlatý akcent zůstává).
 - **Náhled před vystavením** – vodoznak KONCEPT, bez konečného čísla a bez QR platby.
 - **QR Platba (SPD)** – generuje se jen u převodu na účet a jen z českého IBAN. Variabilní symbol se předvyplní z čísla faktury (lze zadat ručně).
 - **E-mailová šablona a odesílání přes Gmail** – tlačítko E-mail otevře okno s příjemcem (e-mail odběratele), předmětem a textem. E-mail i s PDF přílohou lze odeslat přímo z aplikace přes Gmail API (Nastavení → Odesílání e-mailů přes Gmail). Odesílá se z přihlášeného Gmail účtu, PDF faktury se přiloží automaticky a odeslání vyžaduje připojení k internetu. Text zprávy lze také zkopírovat nebo PDF stáhnout.
 - **Tisk** – „Otevřít pro tisk“ otevře PDF v novém panelu prohlížeče.
-- **Záloha a obnova** – export všech dat do souboru JSON (verze 2: nastavení, odběratelé, studenti, lekce, faktury) a import, který po potvrzení nahradí všechna data v aktuálním prohlížeči.
+- **Záloha a obnova** – export všech dat do souboru JSON (verze 3: nastavení, odběratelé, studenti, lekce, faktury) a import, který po potvrzení nahradí všechna data v aktuálním prohlížeči. Načíst lze i starší zálohy verze 2 (automaticky se převedou).
 - **Internet pro mailování** – aplikace nemá vlastní server; připojení k internetu je potřeba pro odesílání e-mailů přes Gmail (a při úplně prvním spuštění pro stažení závislostí a sestavení aplikace).
 
 ---
@@ -106,43 +107,45 @@ přes Gmail** (do `localStorage` daného prohlížeče) nebo dodat při buildu p
 ## Denní použití
 
 1. Spusťte `start.cmd` (nebo nechte okno se serverem otevřené a aplikaci jen otevřete v prohlížeči).
-2. **Odběratelé → Nový odběratel** – zadejte, kdo faktury hradí (jméno, adresa, nepovinně IČO/DIČ, e-mail, telefon).
-3. **Studenti → Nový student** – zadejte jméno studenta a zvolte výchozího odběratele:
+2. **Odběratelé → Nový odběratel** – zadejte, kdo faktury hradí (jméno, adresa, nepovinně IČO/DIČ, e-mail, telefon). Nepovinně můžete vyplnit i **výchozí popis řádku faktury** a **výchozí cenu za jednotku**, které se použijí u nové faktury tohoto odběratele.
+3. **Studenti → Nový student** – zadejte jméno studenta, nepovinně e-mail a datum narození, zvolte stav (*Pravidelný*, *Nepravidelný*, *Pauza*, *Ukončeno*) a výchozího odběratele:
    - existující odběratel ze seznamu,
    - „Student hradí sám – vytvořit odběratele“ (jméno odběratele se převezme ze studenta, dokud ho ručně nezměníte),
    - „Hradí jiná osoba – vytvořit odběratele“,
    - nebo „Zatím neurčeno“ (odběratele lze doplnit později v kartě studenta tlačítkem „Vytvořit odběratele ze studenta“).
 4. **Faktury → Nová faktura**:
    - vyberte studenta (nebo ho přidejte tlačítkem „Nový student“ přímo v editoru) – výchozí odběratel studenta se předvyplní,
-   - v případě potřeby vyberte jiného odběratele (nebo ho přidejte tlačítkem „Nový odběratel“; při vybraném studentovi nabídne tlačítko „Student hradí sám – převzít jméno“),
+   - v případě potřeby vyberte jiného odběratele (nebo ho přidejte tlačítkem „Nový odběratel“; při vybraném studentovi nabídne tlačítko „Student hradí sám – převzít jméno“); pokud má odběratel výchozí řádek, první položka se jím předvyplní (ručně upravenou položku už aplikace nepřepisuje),
    - vyplňte datum vystavení (splatnost se dopočítá jako vystavení + výchozí počet dní; ruční změna splatnosti zůstane zachovaná, tlačítko „Vrátit výchozí“ vrátí automatický výpočet; zkratka „Konec měsíce“ nastaví poslední den měsíce),
    - vyberte způsob platby (převod na účet / hotově – u hotovosti se nevypisují platební údaje ani QR),
-   - přidejte položky (popis, množství, jednotka, cena za jednotku); částky se počítají v haléřích, bez zaokrouhlovacích chyb,
+   - přidejte položky (popis, množství, jednotka, cena za jednotku); částky se počítají v haléřích, bez zaokrouhlovacích chyb. Jednotka zůstává v editoru a datech, do PDF se netiskne,
    - případně upravte variabilní symbol (číslice, max. 10) a poznámku.
 5. **Náhled PDF** zobrazí koncept s vodoznakem KONCEPT. **Uložit koncept** ho uloží do archivu jako rozpracovaný. **Vystavit fakturu** po potvrzení přidělí jedinečné číslo a fakturu už nelze měnit.
-6. Na detailu vystavené faktury můžete:
+6. Na detailu vystavené nebo zaplacené faktury můžete:
    - **Stáhnout PDF** (soubor `Faktura-<číslo>.pdf`),
    - **Otevřít pro tisk**,
    - **E-mail** – odeslat fakturu i s PDF přílohou přímo přes Gmail; text zprávy lze také zkopírovat nebo PDF stáhnout,
+   - **Označit jako zaplaceno** / **Zrušit označení jako zaplaceno** – ruční přepnutí stavu. Zaplacená faktura se nadále počítá do zůstatku hodin a její PDF nese odznak ZAPLACENO a nemá QR platbu,
    - **Vytvořit podobnou fakturu** – nový koncept s dalším číslem,
-   - **Stornovat fakturu** – volitelně s interní poznámkou (do PDF se nedostane). Číslo zůstává, PDF dostane vodoznak STORNOVÁNO a přijde o QR platbu. Stornovaná faktura se také odečte ze zůstatku hodin studenta.
-7. **Výuka** – přehled aktivních studentů: zbývající hodiny, nafakturováno, odučeno, poslední lekce a rychlé „+1 h“. V kartě studenta (Studenti → student) najdete kartu „Výuka a zbývající hodiny“ s podrobným zápisem lekcí (1 h, krok 0,5 h, max. 8 h) a odebíráním omylem zapsaných lekcí.
+   - **Stornovat fakturu** – volitelně s interní poznámkou (do PDF se nedostane). Lze stornovat i zaplacenou fakturu. Číslo zůstává, PDF dostane vodoznak STORNOVÁNO a přijde o QR platbu. Stornovaná faktura se také odečte ze zůstatku hodin studenta.
+   - V přehledu faktur lze vybrané finální faktury (ne koncepty) **hromadně označit jako zaplacené** (jen vystavené) nebo **stáhnout jejich PDF** postupně jako více souborů.
+7. **Výuka** – přehled aktivních studentů (stavy Pravidelný, Nepravidelný a Pauza): zbývající hodiny, nafakturováno, odučeno, poslední lekce a rychlé „+1 h“. V kartě studenta (Studenti → student) najdete vlevo údaje studenta a pod nimi historii faktur, vpravo kartu „Výuka a zbývající hodiny“ s podrobným zápisem lekcí (1 h, krok 0,5 h, max. 8 h) a odebíráním omylem zapsaných lekcí.
 8. Před opuštěním rozpracované faktury se aplikace zeptá, zda ji opravdu chcete opustit (u zavření karty prohlížeče upozorní standardní hláška prohlížeče).
 
 ### Výpočet zbývajících hodin
 
-- **Nafakturováno** = součet množství **všech** položek (řádků) na vystavených fakturách daného studenta. Nerozhoduje jednotka ani popis položky.
+- **Nafakturováno** = součet množství **všech** položek (řádků) na vystavených a zaplacených fakturách daného studenta. Nerozhoduje jednotka ani popis položky.
 - **Odučeno** = součet hodin všech zapsaných lekcí studenta.
 - **Zbývá** = nafakturováno − odučeno. Může být záporné → zobrazí se červeně s označením „přečerpáno“.
 - Koncepty a stornované faktury přispívají 0. Stornování faktury tedy hodiny odebere, odebrání lekce je naopak vrátí.
 - Zůstatek je vždy dopočítaný z dat, nikde se neukládá. Odběratel do výpočtu nevstupuje – sourozenci se stejným odběratelem mají oddělené zůstatky.
-- Archivovaný student se v přehledu Výuka nezobrazuje a jeho zůstatek se do celkových součtů nezapočítává; v jeho kartě zůstává vidět a lekce lze dál odebírat.
+- Student ve stavu *Ukončeno* se v přehledu Výuka nezobrazuje a jeho zůstatek se do celkových součtů nezapočítává; v jeho kartě zůstává vidět a lekce lze dál odebírat. Ostatní stavy (*Pravidelný*, *Nepravidelný*, *Pauza*) jsou aktivní.
 
 ### Číslování faktur
 
 - Výchozí formát `{ROK}{PORADI}` s třímístným pořadím a každoročním resetem → první faktura v roce 2026 má číslo `2026001`, další `2026002` atd.
 - Formát, počet číslic i další pořadové číslo lze změnit v **Nastavení**. Použitá čísla se nikdy nepřidělí dvakrát – pokud by další číslo kolidovalo s existující fakturou, aplikace ho přeskočí.
-- Čísla vystavených a stornovaných faktur se znovu nepoužívají. Stornováním se číslo neuvolní.
+- Čísla vystavených, zaplacených a stornovaných faktur se znovu nepoužívají. Stornováním se číslo neuvolní.
 - Koncept číslo ještě nemá; číslo se přidělí až při vystavení (náhled čísla je vidět v editoru).
 
 ### Peníze a DPH
@@ -156,7 +159,7 @@ přes Gmail** (do `localStorage` daného prohlížeče) nebo dodat při buildu p
 
 - Data jsou uložená **jen v tomto prohlížeči** (IndexedDB) na tomto počítači. Nesynchronizují se mezi prohlížeči ani počítači.
 - **Zálohu dělejte pravidelně** (a vždy před vymazáním dat prohlížeče, změnou prohlížeče nebo reinstalací Windows): **Nastavení → Stáhnout zálohu** uloží soubor `faktury-zaloha-RRRR-MM-DD.json` obsahující nastavení, odběratele, studenty, lekce, faktury i datum poslední zálohy.
-- **Obnova:** **Nastavení → Obnovit ze zálohy** (nebo na úvodní stránce prvního spuštění „Mám zálohu – obnovit data“). Po výběru souboru se zobrazí potvrzení s počty odběratelů, studentů, lekcí a faktur; obnova **nahradí všechna stávající data** v tomto prohlížeči. Obnovit lze jen platný soubor zálohy této aplikace (verze 2).
+- **Obnova:** **Nastavení → Obnovit ze zálohy** (nebo na úvodní stránce prvního spuštění „Mám zálohu – obnovit data“). Po výběru souboru se zobrazí potvrzení s počty odběratelů, studentů, lekcí a faktur; obnova **nahradí všechna stávající data** v tomto prohlížeči. Obnovit lze platný soubor zálohy této aplikace (aktuálně verze 3; starší zálohy verze 2 se automaticky převedou).
 - Data zůstávají zachovaná i po zavření prohlížeče, restartu počítače nebo znovuspuštění `start.cmd`. Prohlížeč ale může data smazat při vymazání „dat stránek“ / „cookies a další data webů“ – proto zálohujte.
 - Při použití jiného prohlížeče nebo jiného uživatelského profilu budou data prázdná; přeneste je pomocí zálohy a obnovy.
 
@@ -199,16 +202,19 @@ npx playwright install chromium
 E2E testy spustí vlastní server na portu 47822 (`node scripts/serve.mjs --ensure-build --no-open --port 47822`), takže nekolidují s běžící aplikací na portu 47821. Testy pokrývají kompletní scénáře:
 
 - první spuštění a nastavení dodavatele,
-- založení odběratele a studenta (včetně vazeb student → odběratel, rychlého přidání z editoru, archivace, obnovení a historie),
+- založení odběratele a studenta (včetně vazeb student → odběratel, rychlého přidání z editoru, archivace odběratele, stavů studenta, obnovení a historie),
+- profil studenta (e-mail, datum narození), stavy Pravidelný / Nepravidelný / Pauza / Ukončeno, hledání podle stavu a nový layout detailu studenta (údaje a faktury vlevo, výuka vpravo),
+- výchozí řádek faktury odběratele a jeho předvyplnění bez přepsání ruční úpravy,
 - koncept, validace, ruční splatnost, náhled PDF s vodoznakem KONCEPT,
 - vystavení faktury a přidělení jedinečného čísla,
-- stažení PDF a kontrolu textu (česká diakritika, částky, data, „Dodavatel není plátcem DPH.“, QR platba, řádek „Za studenta“ jen při rozdílném jméně),
+- stažení PDF a kontrolu textu (česká diakritika, částky, data bez data uskutečnění plnění, nová patička a „Vystavil: …“, bez sloupce jednotky, QR platba, řádek „Za studenta“ jen při rozdílném jméně),
 - e-mailovou šablonu a odeslání přes Gmail API s PDF přílohou (v E2E testu jsou Google OAuth i Gmail API simulované přes `page.route`),
-- storno (číslo zůstává, vodoznak STORNOVÁNO, PDF bez QR),
+- storno (číslo zůstává, vodoznak STORNOVÁNO, PDF bez QR) včetně storna zaplacené faktury,
+- stav Zaplaceno (ruční přepnutí, PDF se ZAPLACENO a bez QR, započtení do hodin) a hromadné označení i vícenásobné stažení PDF,
 - „Vytvořit podobnou fakturu“ a další jedinečné číslo,
 - hotovostní fakturu bez QR a bez platebních údajů,
-- výuku: hodiny ze všech řádků vystavených faktur, rychlé „+1 h“, krokování lekcí, přečerpání (záporný zůstatek), odebírání lekcí, vliv storna a konceptů, archivaci studenta,
-- zálohu (verze 2) a obnovu v čistém profilu prohlížeče,
+- výuku: hodiny ze všech řádků vystavených i zaplacených faktur, rychlé „+1 h“, krokování lekcí, přečerpání (záporný zůstatek), odebírání lekcí, vliv storna a konceptů, ukončení a obnovení studenta,
+- zálohu (verze 3, včetně importu starší verze 2) a obnovu v čistém profilu prohlížeče,
 - zachování dat po zavření a znovuotevření prohlížeče (restart prohlížeče se stejným profilem).
 
 ### Struktura projektu

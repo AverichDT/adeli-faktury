@@ -8,8 +8,10 @@ import {
   type StudentPayerLink,
 } from '../../data/repositories';
 import { LIMITS } from '../../domain/constants';
+import { todayIso } from '../../domain/dates';
 import { errorMessage, ValidationError } from '../../domain/errors';
-import type { Payer, Student, ValidationIssue } from '../../domain/types';
+import { STUDENT_STATUSES, STUDENT_STATUS_LABELS } from '../../domain/students';
+import type { Payer, Student, StudentStatus, ValidationIssue } from '../../domain/types';
 import { validatePayer, validateStudent } from '../../domain/validation';
 import { Alert, EmptyState, Field, LoadingBlock } from '../../components/ui';
 import { useToast } from '../../components/Toast';
@@ -61,6 +63,9 @@ function StudentForm({ student, payers }: { student: Student | null; payers: rea
 
   const isEdit = student !== null;
   const [name, setName] = useState(student?.name ?? '');
+  const [email, setEmail] = useState(student?.email ?? '');
+  const [birthday, setBirthday] = useState(student?.birthday ?? '');
+  const [status, setStatus] = useState<StudentStatus>(student?.status ?? 'regular');
   const [note, setNote] = useState(student?.note ?? '');
   const [choice, setChoice] = useState<PayerChoice>(() => initialPayerChoice(student, payers));
   const [payer, setPayer] = useState<PayerFormValues>(() => {
@@ -133,7 +138,7 @@ function StudentForm({ student, payers }: { student: Student | null; payers: rea
   };
 
   const validate = (): ValidationIssue[] => {
-    const issues: ValidationIssue[] = validateStudent({ name, note });
+    const issues: ValidationIssue[] = validateStudent({ name, note, email, birthday, status });
     if (isNewPayer) {
       for (const issue of validatePayer(payerValues)) {
         issues.push({ path: `payer.${issue.path}`, message: issue.message });
@@ -167,7 +172,10 @@ function StudentForm({ student, payers }: { student: Student | null; payers: rea
       } else {
         payerLink = { kind: 'existing', payerId: choice.slice('payer:'.length) };
       }
-      const saved = await saveStudent({ name, note, payer: payerLink }, student?.id ?? null);
+      const saved = await saveStudent(
+        { name, note, email, birthday, status, payer: payerLink },
+        student?.id ?? null,
+      );
       notify(isEdit ? 'Student byl uložen.' : 'Student byl přidán.');
       navigate(safeReturn ?? `/studenti/${saved.id}`, { replace: true });
     } catch (error) {
@@ -234,6 +242,69 @@ function StudentForm({ student, payers }: { student: Student | null; payers: rea
               placeholder="Např. Anna Nováková"
             />
           </Field>
+
+          <div className="form-grid form-grid-3">
+            <Field
+              label="E-mail studenta"
+              htmlFor="student-email"
+              error={errors.email}
+              hint="Nepovinné. E-mail, který student používá pro přístup ke Google Disku učitele."
+            >
+              <input
+                id="student-email"
+                className="input"
+                type="email"
+                autoComplete="off"
+                maxLength={254}
+                value={email}
+                aria-invalid={Boolean(errors.email)}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  clearErrors('email');
+                }}
+                placeholder="anna@example.cz"
+              />
+            </Field>
+
+            <Field label="Datum narození" htmlFor="student-birthday" error={errors.birthday} hint="Nepovinné.">
+              <input
+                id="student-birthday"
+                className="input"
+                type="date"
+                max={todayIso()}
+                value={birthday}
+                aria-invalid={Boolean(errors.birthday)}
+                onChange={(event) => {
+                  setBirthday(event.target.value);
+                  clearErrors('birthday');
+                }}
+              />
+            </Field>
+
+            <Field
+              label="Stav studenta"
+              htmlFor="student-status"
+              error={errors.status}
+              hint="Všechny stavy kromě Ukončeno jsou považované za aktivní."
+            >
+              <select
+                id="student-status"
+                className="input select"
+                value={status}
+                aria-invalid={Boolean(errors.status)}
+                onChange={(event) => {
+                  setStatus(event.target.value as StudentStatus);
+                  clearErrors('status');
+                }}
+              >
+                {STUDENT_STATUSES.map((value) => (
+                  <option key={value} value={value}>
+                    {STUDENT_STATUS_LABELS[value]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
 
           <Field
             label="Interní poznámka"
@@ -326,6 +397,7 @@ function StudentForm({ student, payers }: { student: Student | null; payers: rea
                 onChange={handlePayerChange}
                 idPrefix="student-payer"
                 hideNote
+                hideInvoiceDefaults
               />
             </div>
           ) : null}
