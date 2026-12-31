@@ -84,6 +84,19 @@ export interface Lesson {
   taughtAt: string;
   /** Decimal string with a dot, greater than 0 and at most 8 (e.g. "1.5"). */
   hours: string;
+  /** Optional short note entered only in the detailed lesson form. */
+  note: string;
+}
+
+/** Saved calculator inputs for one calendar month (id is "YYYY-MM"). */
+export interface FinanceMonth {
+  id: string;
+  year: number;
+  /** 1 = January … 12 = December. */
+  month: number;
+  mandatoryPaymentsHaler: number;
+  personalExpensesHaler: number;
+  updatedAt: string;
 }
 
 export interface InvoiceLine {
@@ -147,7 +160,7 @@ export interface BackupMeta {
 
 export interface BackupFile {
   format: 'adeli-faktura-backup';
-  version: 3;
+  version: 4;
   exportedAt: string;
   appVersion: string;
   data: {
@@ -156,6 +169,7 @@ export interface BackupFile {
     students: Student[];
     lessons: Lesson[];
     invoices: Invoice[];
+    financeMonths: FinanceMonth[];
     meta: BackupMeta;
   };
 }

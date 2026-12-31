@@ -1,6 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { compareCzech } from '../domain/czech';
-import type { Invoice, Lesson, Payer, Student, SupplierSettings } from '../domain/types';
+import type {
+  FinanceMonth,
+  Invoice,
+  Lesson,
+  Payer,
+  Student,
+  SupplierSettings,
+} from '../domain/types';
 import { db } from './db';
 
 /** undefined = still loading; null = not configured yet. */
@@ -37,6 +44,11 @@ export function useInvoices(): Invoice[] | undefined {
       return (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '');
     });
   }, []);
+}
+
+/** All saved monthly calculator rows. undefined while loading. */
+export function useFinanceMonths(): FinanceMonth[] | undefined {
+  return useLiveQuery(async () => db.financeMonths.toArray(), []);
 }
 
 /** All lessons, newest first (taughtAt desc). undefined while loading. */

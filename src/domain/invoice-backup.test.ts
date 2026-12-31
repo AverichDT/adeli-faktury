@@ -9,6 +9,7 @@ import {
 import { calculateTotalHaler } from './money';
 import type {
   BackupFile,
+  FinanceMonth,
   Invoice,
   InvoiceFormValues,
   Lesson,
@@ -76,6 +77,19 @@ function validLesson(overrides: Partial<Lesson> = {}): Lesson {
     studentId: 'student-1',
     taughtAt: '2026-12-10T15:00:00.000Z',
     hours: '1.5',
+    note: 'Minulý čas',
+    ...overrides,
+  };
+}
+
+function validFinanceMonth(overrides: Partial<FinanceMonth> = {}): FinanceMonth {
+  return {
+    id: '2026-12',
+    year: 2026,
+    month: 12,
+    mandatoryPaymentsHaler: 150000,
+    personalExpensesHaler: 80000,
+    updatedAt: '2026-12-20T10:00:00.000Z',
     ...overrides,
   };
 }
@@ -175,15 +189,16 @@ function validDraft(overrides: Partial<Invoice> = {}): Invoice {
 function validBackup(overrides: Partial<BackupFile['data']> = {}): BackupFile {
   return {
     format: 'adeli-faktura-backup',
-    version: 3,
+    version: 4,
     exportedAt: '2026-12-30T10:00:00.000Z',
-    appVersion: '2.1.0',
+    appVersion: '2.2.0',
     data: {
       settings: validSettings(),
       payers: [validPayer()],
       students: [validStudent()],
       lessons: [validLesson()],
       invoices: [issuedInvoice()],
+      financeMonths: [validFinanceMonth()],
       meta: { lastBackupAt: '2026-12-30T10:00:00.000Z' },
       ...overrides,
     },
@@ -452,17 +467,38 @@ describe('invoice issue validation', () => {
 });
 
 describe('backup validation', () => {
-  it('accepts a valid version 3 backup', () => {
+  it('accepts a valid version 4 backup with lesson notes and monthly calculations', () => {
     const result = parseBackupFile(validBackup());
     expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.backup.version).toBe(4);
+      expect(result.backup.data.lessons[0].note).toBe('Minulý čas');
+      expect(result.backup.data.financeMonths[0].mandatoryPaymentsHaler).toBe(150000);
+    }
   });
 
   it('rejects wrong format, version or shape', () => {
     expect(parseBackupFile({ format: 'something-else' }).ok).toBe(false);
     expect(parseBackupFile({ ...validBackup(), version: 1 }).ok).toBe(false);
-    expect(parseBackupFile({ ...validBackup(), version: 4 }).ok).toBe(false);
+    expect(parseBackupFile({ ...validBackup(), version: 5 }).ok).toBe(false);
     expect(parseBackupFile('text').ok).toBe(false);
     expect(parseBackupFile(null).ok).toBe(false);
+  });
+
+  it('migrates a version 3 backup: empty lesson notes and no saved calculations', () => {
+    const legacy = JSON.parse(JSON.stringify(validBackup())) as Record<string, unknown>;
+    legacy.version = 3;
+    legacy.appVersion = '2.1.0';
+    const data = (legacy as { data: Record<string, unknown> }).data;
+    delete data.financeMonths;
+    for (const lesson of data.lessons as Record<string, unknown>[]) delete lesson.note;
+
+    const result = parseBackupFile(legacy);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.backup.version).toBe(4);
+    expect(result.backup.data.lessons[0]).toMatchObject({ note: '' });
+    expect(result.backup.data.financeMonths).toEqual([]);
   });
 
   it('migrates a legacy version 2 backup (archived student, defaults, no supply date)', () => {
@@ -495,7 +531,9 @@ describe('backup validation', () => {
     const result = parseBackupFile(legacy);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.backup.version).toBe(3);
+    expect(result.backup.version).toBe(4);
+    expect(result.backup.data.lessons[0]).toMatchObject({ note: '' });
+    expect(result.backup.data.financeMonths).toEqual([]);
     expect(result.backup.data.payers[0]).toMatchObject({
       defaultLineDescription: '',
       defaultLineUnitPrice: '',
@@ -614,6 +652,32 @@ describe('backup validation', () => {
     expect(validateBackupSemantics(validBackup({ lessons: [validLesson({ hours: '9' })] }))).toContainEqual(
       expect.stringContaining('nejvýše 8 hodin'),
     );
+  });
+
+  it('rejects invalid lesson notes and monthly calculator rows', () => {
+    const longNote = validateBackupSemantics(
+      validBackup({ lessons: [validLesson({ note: 'x'.repeat(201) })] }),
+    );
+    expect(longNote.some((message) => message.includes('Poznámka k lekci'))).toBe(true);
+
+    const duplicateMonth = validBackup({
+      financeMonths: [validFinanceMonth(), validFinanceMonth()],
+    });
+    expect(validateBackupSemantics(duplicateMonth)).toContain('Duplicitní měsíc kalkulačky: 2026-12.');
+    expect(parseBackupFile(duplicateMonth).ok).toBe(false);
+
+    const mismatched = validBackup({
+      financeMonths: [validFinanceMonth({ id: '2026-11', year: 2026, month: 12 })],
+    });
+    expect(
+      validateBackupSemantics(mismatched).some((message) => message.includes('neplatný rok, měsíc')),
+    ).toBe(true);
+    expect(parseBackupFile(mismatched).ok).toBe(false);
+
+    const negative = validBackup({
+      financeMonths: [validFinanceMonth({ personalExpensesHaler: -1 })],
+    });
+    expect(parseBackupFile(negative).ok).toBe(false);
   });
 
   it('rejects invalid settings, payers and snapshots', () => {

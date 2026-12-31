@@ -17,6 +17,7 @@ import { useInvoices, usePayers, useStudent, useStudentLessons } from '../../dat
 import { setStudentStatus } from '../../data/repositories';
 import { formatDateCs, formatDateTimeCs } from '../../domain/dates';
 import { errorMessage } from '../../domain/errors';
+import { invoicedAmountForStudent } from '../../domain/finance';
 import { formatMoney } from '../../domain/money';
 import { isStudentEnded, STUDENT_STATUS_LABELS } from '../../domain/students';
 import type { Payer } from '../../domain/types';
@@ -81,6 +82,7 @@ export function StudentDetailPage() {
   const isEnded = isStudentEnded(student);
   const detailPath = `/studenti/${student.id}`;
   const payer = student.payerId ? payersById.get(student.payerId) ?? null : null;
+  const totalInvoicedHaler = invoicedAmountForStudent(invoices, student.id);
 
   const handleEnd = async () => {
     setBusy(true);
@@ -255,12 +257,21 @@ export function StudentDetailPage() {
                 </h2>
                 <p className="card-subtitle">Všechny faktury tohoto studenta od nejnovější.</p>
               </div>
-              {!isEnded && history.length > 0 ? (
-                <Link to={`/faktury/nova?student=${student.id}`} className="btn btn-secondary btn-sm">
-                  <Plus size={15} aria-hidden="true" />
-                  Nová faktura
-                </Link>
-              ) : null}
+              <div className="student-history-side">
+                <div className="student-total-box" data-testid="student-total-invoiced">
+                  <span className="student-total-label">Vystaveno celkem</span>
+                  <strong className="student-total-value">{formatMoney(totalInvoicedHaler)}</strong>
+                  <span className="student-total-hint">
+                    Vystavené a zaplacené faktury, bez konceptů a stornovaných.
+                  </span>
+                </div>
+                {!isEnded && history.length > 0 ? (
+                  <Link to={`/faktury/nova?student=${student.id}`} className="btn btn-secondary btn-sm">
+                    <Plus size={15} aria-hidden="true" />
+                    Nová faktura
+                  </Link>
+                ) : null}
+              </div>
             </div>
 
             {history.length === 0 ? (
