@@ -9,10 +9,11 @@ import {
   isValidFinanceMonthRow,
   parseFinanceAmountInput,
   parseFinanceMonthId,
+  summarizeFinanceCalculations,
   summarizeFinanceYear,
   summarizeInvoicesByMonth,
 } from './finance';
-import type { Invoice, InvoiceLine, InvoiceStatus } from './types';
+import type { FinanceMonth, Invoice, InvoiceLine, InvoiceStatus } from './types';
 
 function line(quantity: string, id = 'line-1'): InvoiceLine {
   return { id, description: 'Výuka angličtiny', quantity, unit: 'hodina', unitPrice: '350' };
@@ -176,6 +177,68 @@ describe('monthly invoice summaries', () => {
       invoice('e', { dueDate: '2026-03-05' }),
     ];
     expect(invoicesDueInMonth(invoices, 2026, 2).map((item) => item.id)).toEqual(['c', 'a', 'b']);
+  });
+});
+
+describe('finance calculation column totals', () => {
+  function savedMonth(
+    year: number,
+    month: number,
+    mandatoryPaymentsHaler: number,
+    personalExpensesHaler: number,
+  ): FinanceMonth {
+    return {
+      id: `${year}-${String(month).padStart(2, '0')}`,
+      year,
+      month,
+      mandatoryPaymentsHaler,
+      personalExpensesHaler,
+      updatedAt: '2026-01-31T10:00:00.000Z',
+    };
+  }
+
+  it('sums only saved months and adds the displayed monthly balances', () => {
+    const months = summarizeInvoicesByMonth(
+      [
+        invoice('jan', { dueDate: '2026-01-10', totalHaler: 100000 }),
+        invoice('feb', { dueDate: '2026-02-10', totalHaler: 50000 }),
+        invoice('mar', { dueDate: '2026-03-10', totalHaler: 200000 }),
+      ],
+      2026,
+    );
+    const totals = summarizeFinanceCalculations(months, [
+      savedMonth(2026, 1, 50000, 20000),
+      savedMonth(2026, 3, 10000, 100000),
+      savedMonth(2027, 1, 999999, 999999),
+    ]);
+
+    expect(totals).toEqual({
+      savedMonthCount: 2,
+      mandatoryPaymentsHaler: 60000,
+      personalExpensesHaler: 120000,
+      // 30 000 Kč from January + 90 000 Kč from March; unsaved February is excluded.
+      balanceHaler: 120000,
+    });
+  });
+
+  it('distinguishes no saved calculation from saved zero values', () => {
+    const months = summarizeInvoicesByMonth(
+      [invoice('jan', { dueDate: '2026-01-10', totalHaler: 100000 })],
+      2026,
+    );
+
+    expect(summarizeFinanceCalculations(months, [savedMonth(2025, 1, 50000, 20000)])).toEqual({
+      savedMonthCount: 0,
+      mandatoryPaymentsHaler: 0,
+      personalExpensesHaler: 0,
+      balanceHaler: 0,
+    });
+    expect(summarizeFinanceCalculations(months, [savedMonth(2026, 1, 0, 0)])).toEqual({
+      savedMonthCount: 1,
+      mandatoryPaymentsHaler: 0,
+      personalExpensesHaler: 0,
+      balanceHaler: 100000,
+    });
   });
 });
 

@@ -49,7 +49,7 @@ import {
   studentNameForInvoice,
   type PayerInvoiceDefaults,
 } from '../../domain/invoice';
-import { isStudentActive, isStudentEnded } from '../../domain/students';
+import { isStudentEnded, isStudentSelectableForInvoice } from '../../domain/students';
 import {
   calculateLineAmountHaler,
   calculateTotalHaler,
@@ -132,7 +132,9 @@ export function InvoiceEditorPage() {
   const requestedStudent = searchParams.get('student') ?? '';
   const requestedPayer = searchParams.get('odberatel') ?? '';
   const preselectedStudent =
-    students.find((student) => student.id === requestedStudent && isStudentActive(student)) ?? null;
+    students.find(
+      (student) => student.id === requestedStudent && isStudentSelectableForInvoice(student),
+    ) ?? null;
 
   // ?student=<id> preselects the student and their active default payer;
   // ?odberatel=<id> preselects the payer on its own.
@@ -342,10 +344,12 @@ function InvoiceEditor({
   /* ------------------------ Student & payer ------------------------- */
 
   const selectableStudents = useMemo(() => {
-    const active = students.filter((student) => isStudentActive(student));
+    const selectable = students.filter((student) => isStudentSelectableForInvoice(student));
     const current = students.find((student) => student.id === values.studentId);
-    if (current && isStudentEnded(current)) return [...active, current];
-    return active;
+    // Keep an already selected student visible when editing a draft, even if
+    // their status changed after the draft was saved.
+    if (current && !isStudentSelectableForInvoice(current)) return [...selectable, current];
+    return selectable;
   }, [students, values.studentId]);
 
   const selectablePayers = useMemo(() => {
@@ -644,7 +648,11 @@ function InvoiceEditor({
                   {selectableStudents.map((student) => (
                     <option key={student.id} value={student.id}>
                       {student.name}
-                      {isStudentEnded(student) ? ' (ukončeno)' : ''}
+                      {student.status === 'paused'
+                        ? ' (pauza)'
+                        : isStudentEnded(student)
+                          ? ' (ukončeno)'
+                          : ''}
                     </option>
                   ))}
                 </select>
