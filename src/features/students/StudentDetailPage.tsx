@@ -19,7 +19,11 @@ import { formatDateCs, formatDateTimeCs } from '../../domain/dates';
 import { errorMessage } from '../../domain/errors';
 import { invoicedAmountForStudent } from '../../domain/finance';
 import { formatMoney } from '../../domain/money';
-import { isStudentEnded, STUDENT_STATUS_LABELS } from '../../domain/students';
+import {
+  isStudentEnded,
+  isStudentSelectableForInvoice,
+  STUDENT_STATUS_LABELS,
+} from '../../domain/students';
 import type { Payer } from '../../domain/types';
 import { Alert, EmptyState, InvoiceSentBadge, LoadingBlock, StatusBadge } from '../../components/ui';
 import { ConfirmDialog } from '../../components/Modal';
@@ -80,6 +84,7 @@ export function StudentDetailPage() {
   }
 
   const isEnded = isStudentEnded(student);
+  const canCreateInvoice = isStudentSelectableForInvoice(student);
   const detailPath = `/studenti/${student.id}`;
   const payer = student.payerId ? payersById.get(student.payerId) ?? null : null;
   const totalInvoicedHaler = invoicedAmountForStudent(invoices, student.id);
@@ -135,12 +140,12 @@ export function StudentDetailPage() {
               <ArchiveRestore size={17} aria-hidden="true" />
               {busy ? 'Obnovuji…' : 'Obnovit mezi aktivní'}
             </button>
-          ) : (
+          ) : canCreateInvoice ? (
             <Link to={`/faktury/nova?student=${student.id}`} className="btn btn-primary">
               <FilePlus2 size={17} aria-hidden="true" />
               Nová faktura
             </Link>
-          )}
+          ) : null}
           <Link
             to={`${detailPath}/upravit?navrat=${encodeURIComponent(detailPath)}`}
             className="btn btn-secondary"
@@ -265,7 +270,7 @@ export function StudentDetailPage() {
                     Vystavené a zaplacené faktury, bez konceptů a stornovaných.
                   </span>
                 </div>
-                {!isEnded && history.length > 0 ? (
+                {canCreateInvoice && history.length > 0 ? (
                   <Link to={`/faktury/nova?student=${student.id}`} className="btn btn-secondary btn-sm">
                     <Plus size={15} aria-hidden="true" />
                     Nová faktura

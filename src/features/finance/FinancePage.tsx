@@ -12,6 +12,7 @@ import {
   invoicesDueInMonth,
   isValidFinanceMonth,
   isValidFinanceYear,
+  summarizeFinanceCalculations,
   summarizeFinanceYear,
   summarizeInvoicesByMonth,
 } from '../../domain/finance';
@@ -137,6 +138,10 @@ function FinanceDashboard({ invoices, financeMonths }: FinanceDashboardProps) {
   );
   const cumulativeRows = useMemo(() => cumulativeFinanceSummaries(monthRows), [monthRows]);
   const yearTotal = useMemo(() => summarizeFinanceYear(monthRows), [monthRows]);
+  const calculationTotals = useMemo(
+    () => summarizeFinanceCalculations(monthRows, financeMonths),
+    [monthRows, financeMonths],
+  );
   const savedByMonth = useMemo(() => {
     const map = new Map<number, FinanceMonth>();
     for (const row of financeMonths) {
@@ -330,8 +335,26 @@ function FinanceDashboard({ invoices, financeMonths }: FinanceDashboardProps) {
                     <th scope="row">Celkem za rok</th>
                     <td className="align-right finance-number">{formatMoney(yearTotal.amountHaler)}</td>
                     <td className="align-right finance-number">{formatHours(yearTotal.hours)}</td>
-                    <td colSpan={3} className="align-right finance-muted-value">
-                      Kalkulace jsou uvedené u jednotlivých měsíců
+                    <td className="align-right finance-number">
+                      {calculationTotals.savedMonthCount === 0
+                        ? '—'
+                        : formatMoney(calculationTotals.mandatoryPaymentsHaler)}
+                    </td>
+                    <td className="align-right finance-number">
+                      {calculationTotals.savedMonthCount === 0
+                        ? '—'
+                        : formatMoney(calculationTotals.personalExpensesHaler)}
+                    </td>
+                    <td
+                      className={`align-right finance-number finance-balance-cell${
+                        calculationTotals.balanceHaler !== null && calculationTotals.balanceHaler < 0
+                          ? ' finance-negative'
+                          : ''
+                      }`}
+                    >
+                      {calculationTotals.savedMonthCount === 0 || calculationTotals.balanceHaler === null
+                        ? '—'
+                        : formatMoney(calculationTotals.balanceHaler)}
                     </td>
                   </tr>
                 </tfoot>
