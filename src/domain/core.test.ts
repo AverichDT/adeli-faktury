@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { formatPostalCode, isValidEmail, isValidPostalCode, normalizeForSearch, pluralCs } from './czech';
-import { addDaysIso, endOfMonthIso, formatDateCs, formatDateTimeCs, isIsoDate, todayIso } from './dates';
+import {
+  addDaysIso,
+  endOfMonthIso,
+  formatDateCs,
+  formatDateTimeCs,
+  formatLongDateCs,
+  isIsoDate,
+  todayIso,
+} from './dates';
 import { buildInvoiceEmailDraft, buildInvoiceReminderDraft, buildPdfFileName } from './email';
 import {
   calculateLineAmountHaler,
@@ -120,6 +128,8 @@ describe('date helpers', () => {
     expect(formatDateCs('')).toBe('—');
     expect(formatDateTimeCs(new Date(2026, 0, 5, 9, 7).toISOString())).toBe('5. 1. 2026 09:07');
     expect(formatDateTimeCs(null)).toBe('—');
+    expect(formatLongDateCs(new Date(2026, 11, 31, 12))).toBe('Čtvrtek 31. prosince 2026');
+    expect(formatLongDateCs(new Date('invalid'))).toBe('—');
   });
 });
 
