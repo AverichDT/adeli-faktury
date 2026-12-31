@@ -136,6 +136,10 @@ export interface Invoice {
   createdAt: string;
   updatedAt: string;
   issuedAt: string | null;
+  /** First successful Gmail send of the invoice (invoice e-mail or reminder). */
+  sentAt: string | null;
+  /** Last successful reminder sent through Gmail. */
+  reminderSentAt: string | null;
   paidAt: string | null;
   voidedAt: string | null;
   voidReason: string;
@@ -160,7 +164,7 @@ export interface BackupMeta {
 
 export interface BackupFile {
   format: 'adeli-faktura-backup';
-  version: 4;
+  version: 5;
   exportedAt: string;
   appVersion: string;
   data: {

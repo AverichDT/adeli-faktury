@@ -11,7 +11,7 @@ import {
   formatPriceCs,
   formatQuantityCs,
 } from '../domain/money';
-import type { InvoiceLine } from '../domain/types';
+import type { InvoiceLine, InvoiceStatus } from '../domain/types';
 import { PDF_COLORS, PDF_FONT_FAMILY } from './pdfTheme';
 import type { InvoicePdfInput } from './types';
 
@@ -117,6 +117,19 @@ export function planInvoicePages(invoice: InvoicePdfInput): InvoicePagePlan[] {
 /* ------------------------------------------------------------------ */
 /* Small layout helpers                                                */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Height of the right-hand header block (title, invoice number and optional
+ * status badge). The logo uses the same height so both header sides line up.
+ * Keep in sync with the header typography in styles below.
+ */
+export function invoiceHeaderHeight(status: InvoiceStatus): number {
+  const titleHeight = 27 * 1.05;
+  const labelHeight = 8 + 7.2 * 1.35;
+  const numberHeight = status === 'draft' ? 10.5 * 1.3 : 14 * 1.25;
+  const badgeHeight = status === 'issued' ? 0 : 5 + 7.2 * 1.35 + 2 * 2 + 2 * 0.8;
+  return titleHeight + labelHeight + numberHeight + badgeHeight;
+}
 
 function paymentMethodLabel(invoice: InvoicePdfInput): string {
   return invoice.paymentMethod === 'bank_transfer' ? 'Převodem na účet' : 'Hotově';
@@ -321,20 +334,24 @@ function InvoiceFooter({ supplierName }: { supplierName: string }) {
 
 function InvoiceHeader({ invoice }: { invoice: InvoicePdfInput }) {
   const { supplier } = invoice;
+  const headerHeight = invoiceHeaderHeight(invoice.status);
   return (
     <>
       <View style={styles.headerRow}>
-        <View style={styles.brandColumn}>
+        <View
+          style={
+            supplier.logoDataUrl
+              ? [styles.brandColumn, styles.brandColumnLogo, { height: headerHeight }]
+              : styles.brandColumn
+          }
+        >
           {supplier.logoDataUrl ? (
-            <>
-              <Image src={supplier.logoDataUrl} style={styles.logo} />
-              <T style={styles.brandNameSmall}>{supplier.name}</T>
-            </>
+            <Image src={supplier.logoDataUrl} style={[styles.logo, { height: headerHeight }]} />
           ) : (
             <T style={styles.brandName}>{supplier.name}</T>
           )}
         </View>
-        <View style={styles.titleColumn}>
+        <View style={[styles.titleColumn, { height: headerHeight }]}>
           <T style={styles.title}>FAKTURA</T>
           <T style={styles.invoiceNumberLabel}>Číslo faktury</T>
           {invoice.status === 'draft' ? (
@@ -507,22 +524,19 @@ const styles = StyleSheet.create({
     paddingRight: 24,
     paddingTop: 4,
   },
+  brandColumnLogo: {
+    paddingTop: 0,
+  },
   logo: {
-    maxWidth: 180,
-    maxHeight: 46,
+    alignSelf: 'flex-start',
     objectFit: 'contain',
-    marginBottom: 4,
+    objectPositionX: 0,
+    objectPositionY: 0,
   },
   brandName: {
     fontSize: 17,
     fontWeight: 700,
     color: PDF_COLORS.primary,
-    lineHeight: 1.25,
-  },
-  brandNameSmall: {
-    fontSize: 8.5,
-    fontWeight: 600,
-    color: PDF_COLORS.muted,
     lineHeight: 1.25,
   },
   titleColumn: {

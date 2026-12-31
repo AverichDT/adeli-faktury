@@ -3,13 +3,14 @@ import { formatDateCs } from './dates';
 import { formatMoney } from './money';
 import { stripDiacritics } from './czech';
 
+export type InvoiceEmailKind = 'invoice' | 'reminder';
+
 export interface InvoiceEmailInput {
   customerEmail: string;
   invoiceNumber: string;
   totalHaler: number;
   dueDate: string;
   supplierName: string;
-  supplierEmail?: string;
 }
 
 export interface InvoiceEmailDraft {
@@ -18,23 +19,34 @@ export interface InvoiceEmailDraft {
   body: string;
 }
 
-/** Fixed Czech e-mail template used for messages sent through the Gmail API. */
+/** Fixed Czech invoice e-mail template used for messages sent through the Gmail API. */
 export function buildInvoiceEmailDraft(input: InvoiceEmailInput): InvoiceEmailDraft {
   const to = input.customerEmail.trim();
-  const subject = `Faktura č. ${input.invoiceNumber} – ${input.supplierName}`;
+  const subject = `Lekce angličtiny - Faktura č. ${input.invoiceNumber}`;
   const lines = [
-    'Dobrý den,',
+    'Krásný den,',
     '',
-    `v příloze Vám zasílám fakturu č. ${input.invoiceNumber} na částku ${formatMoney(input.totalHaler)}, splatnou dne ${formatDateCs(input.dueDate)}.`,
+    `v příloze zasílám fakturu č. ${input.invoiceNumber} na částku ${formatMoney(input.totalHaler)} splatnou dne ${formatDateCs(input.dueDate)}.`,
     '',
-    'Děkuji za úhradu a přeji Vám hezký den.',
-    '',
-    input.supplierName,
+    'Děkuji za úhradu,',
+    input.supplierName.trim(),
   ];
-  const supplierEmail = input.supplierEmail?.trim();
-  if (supplierEmail) lines.push(supplierEmail);
-  const body = lines.join('\r\n');
-  return { to, subject, body };
+  return { to, subject, body: lines.join('\r\n') };
+}
+
+/** Fixed Czech payment-reminder template; the invoice PDF is attached as well. */
+export function buildInvoiceReminderDraft(input: InvoiceEmailInput): InvoiceEmailDraft {
+  const to = input.customerEmail.trim();
+  const subject = `Upomínka - Lekce angličtiny - Faktura č. ${input.invoiceNumber}`;
+  const lines = [
+    'Krásný den,',
+    '',
+    `připomínám úhradu faktury č. ${input.invoiceNumber} na částku ${formatMoney(input.totalHaler)}, která byla splatná dne ${formatDateCs(input.dueDate)}.`,
+    '',
+    'Děkuji,',
+    input.supplierName.trim(),
+  ];
+  return { to, subject, body: lines.join('\r\n') };
 }
 
 export function buildPdfFileName(invoiceNumber: string | null, preview = false): string {

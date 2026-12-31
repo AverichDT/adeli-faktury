@@ -20,6 +20,7 @@ import {
 import { czechAccountToIban, validateAndNormalizeBankDetails } from '../domain/bank';
 import { addDaysIso, currentYear, todayIso } from '../domain/dates';
 import { ValidationError } from '../domain/errors';
+import type { InvoiceEmailKind } from '../domain/email';
 import { createEmptyLine, payerSnapshot, supplierSnapshot } from '../domain/invoice';
 import { calculateTotalHaler } from '../domain/money';
 import { allocateInvoiceNumber, resolveVariableSymbol } from '../domain/numbering';
@@ -436,6 +437,8 @@ export async function saveDraftInvoice(
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
       issuedAt: null,
+      sentAt: null,
+      reminderSentAt: null,
       paidAt: null,
       voidedAt: null,
       voidReason: '',
@@ -547,6 +550,8 @@ export async function issueInvoice(
             createdAt: existing?.createdAt ?? now,
             updatedAt: now,
             issuedAt: now,
+            sentAt: null,
+            reminderSentAt: null,
             paidAt: null,
             voidedAt: null,
             voidReason: '',
@@ -684,12 +689,39 @@ export async function duplicateInvoiceAsDraft(sourceId: string): Promise<Invoice
       createdAt: now,
       updatedAt: now,
       issuedAt: null,
+      sentAt: null,
+      reminderSentAt: null,
       paidAt: null,
       voidedAt: null,
       voidReason: '',
     };
     await db.invoices.put(draft);
     return draft;
+  });
+}
+
+/**
+ * Records a successfully sent invoice e-mail. sentAt keeps the first send;
+ * reminderSentAt always tracks the latest reminder. Drafts cannot be sent.
+ */
+export async function recordInvoiceEmailSent(
+  id: string,
+  kind: InvoiceEmailKind,
+  now = new Date(),
+): Promise<Invoice> {
+  return db.transaction('rw', db.invoices, async () => {
+    const existing = await db.invoices.get(id);
+    if (!existing) throw new Error('Faktura nebyla nalezena.');
+    if (existing.status === 'draft') throw new Error('Koncept nelze odeslat e-mailem.');
+    const timestamp = now.toISOString();
+    const updated: Invoice = {
+      ...existing,
+      sentAt: existing.sentAt ?? timestamp,
+      reminderSentAt: kind === 'reminder' ? timestamp : existing.reminderSentAt,
+      updatedAt: timestamp,
+    };
+    await db.invoices.put(updated);
+    return updated;
   });
 }
 

@@ -6,7 +6,12 @@ import QRCode from 'qrcode';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { extractPdfText } from '../../tests/helpers/pdf';
 import { buildSpdString } from '../domain/spd';
-import { InvoiceDocument, estimateSummaryHeight, planInvoicePages } from './InvoiceDocument';
+import {
+  InvoiceDocument,
+  estimateSummaryHeight,
+  invoiceHeaderHeight,
+  planInvoicePages,
+} from './InvoiceDocument';
 import { PDF_FONT_FAMILY } from './pdfTheme';
 import type { InvoicePdfInput } from './types';
 
@@ -128,6 +133,36 @@ describe('InvoiceDocument PDF', () => {
     expect(text).not.toContain('Daňový doklad');
     expect(text).not.toContain('JEDNOTKA');
     expect(text).not.toContain('hodina');
+  });
+
+  it('derives the logo height from the full right-hand header block for each status', () => {
+    // Issued: title + label + number. Other states also render a status badge;
+    // drafts use the shorter draft-number line plus the KONCEPT badge.
+    expect(invoiceHeaderHeight('issued')).toBeCloseTo(63.57, 2);
+    expect(invoiceHeaderHeight('draft')).toBeCloseTo(80.04, 2);
+    expect(invoiceHeaderHeight('paid')).toBeCloseTo(83.89, 2);
+    expect(invoiceHeaderHeight('voided')).toBeCloseTo(83.89, 2);
+  });
+
+  it('replaces the header brand name with the logo while keeping the supplier name elsewhere', async () => {
+    const name = 'Mgr. Adéla Nováková';
+    const countName = (text: string) => text.split(name).length - 1;
+    const withoutLogo = squash((await extractPdfText(await render(input()))).text);
+
+    const withLogoInput = input();
+    withLogoInput.supplier = {
+      ...withLogoInput.supplier,
+      logoDataUrl:
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    };
+    const withLogo = squash((await extractPdfText(await render(withLogoInput))).text);
+
+    // Without a logo the name appears in the header, supplier block and footer.
+    expect(countName(withoutLogo)).toBe(3);
+    // With a logo the header brand is only the image; supplier block and footer keep the name.
+    expect(countName(withLogo)).toBe(2);
+    expect(withLogo).toContain('DODAVATEL');
+    expect(withLogo).toContain(`Vystavil: ${name}`);
   });
 
   it('marks a draft as KONCEPT without a final number, QR code or STORNOVÁNO', async () => {

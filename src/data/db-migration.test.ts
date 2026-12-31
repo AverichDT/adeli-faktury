@@ -2,8 +2,8 @@ import Dexie from 'dexie';
 import { describe, expect, it } from 'vitest';
 import { FakturyDatabase } from './db';
 
-describe('IndexedDB migration from version 2 to 4', () => {
-  it('backfills new fields, maps archived students to ended, removes supplyDate and adds lesson notes', async () => {
+describe('IndexedDB migration from version 2 to 5', () => {
+  it('backfills new fields, maps archived students to ended, removes supplyDate, adds lesson notes and send metadata', async () => {
     const name = `adeli-migration-${Date.now()}`;
     const legacy = new Dexie(name);
     legacy.version(2).stores({
@@ -111,6 +111,8 @@ describe('IndexedDB migration from version 2 to 4', () => {
 
     const invoice = (await migrated.invoices.get('invoice-1')) as unknown as Record<string, unknown>;
     expect(invoice.paidAt).toBeNull();
+    expect(invoice.sentAt).toBeNull();
+    expect(invoice.reminderSentAt).toBeNull();
     expect(invoice).not.toHaveProperty('supplyDate');
     expect(invoice.status).toBe('issued');
 

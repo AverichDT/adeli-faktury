@@ -193,14 +193,17 @@ test('Gmail: nastavení Client ID, připojení účtu a odeslání faktury s PDF
   expect(mime).toContain(`To: ${PAYER.email}\r\n`);
   expect(mime).toContain('Reply-To: adela@example.cz\r\n');
   const subject = mime.match(/^Subject: ((?:[^\r\n]|\r\n[ \t])*)/m)?.[1] ?? '';
-  expect(decodeSubject(subject)).toBe(`Faktura č. ${invoiceNumber} – Mgr. Adéla Nováková`);
+  expect(decodeSubject(subject)).toBe(`Lekce angličtiny - Faktura č. ${invoiceNumber}`);
   expect(mime).toContain(`Content-Type: application/pdf; name="Faktura-${invoiceNumber}.pdf"\r\n`);
   expect(mime).toContain(`Content-Disposition: attachment; filename="Faktura-${invoiceNumber}.pdf"\r\n`);
 
   const textPart = mime.split('Content-Transfer-Encoding: base64\r\n\r\n')[1]?.split('\r\n--')[0] ?? '';
-  const bodyText = Buffer.from(textPart.replace(/\r\n/g, ''), 'base64').toString('utf8');
-  expect(bodyText).toContain('Dobrý den,');
-  expect(bodyText).toContain(`fakturu č. ${invoiceNumber}`);
+  const bodyText = Buffer.from(textPart.replace(/\r\n/g, ''), 'base64')
+    .toString('utf8')
+    .replace(/\u00a0/g, ' ');
+  expect(bodyText).toContain('Krásný den,');
+  expect(bodyText).toContain(`v příloze zasílám fakturu č. ${invoiceNumber} na částku 2 800,00 Kč splatnou dne`);
+  expect(bodyText).not.toContain('@');
 
   const attachmentPart = mime.split('Content-Transfer-Encoding: base64\r\n\r\n')[2]?.split('\r\n--')[0] ?? '';
   const pdfBytes = Buffer.from(attachmentPart.replace(/\r\n/g, ''), 'base64');
@@ -218,4 +221,91 @@ test('Gmail: nastavení Client ID, připojení účtu a odeslání faktury s PDF
     () => (window as unknown as { __gmailRevoked?: string }).__gmailRevoked,
   );
   expect(revoked).toBe(ACCESS_TOKEN);
+});
+
+test('Gmail: evidence odeslání, upomínka, odznak a skrytí upomínky po zaplacení', async ({ page }) => {
+  const capturedSends = await installGoogleMocks(page);
+  const year = new Date().getFullYear();
+
+  await completeOnboarding(page);
+  await createPayer(page, PAYER);
+  await createStudent(page, { name: STUDENT.name }, { existing: PAYER.name });
+  await fillNewInvoice(page, {
+    issueDate: `${year}-11-15`,
+    line: { description: 'Výuka angličtiny – listopad', quantity: '8', unitPrice: '350' },
+  });
+  const invoiceNumber = await issueCurrentInvoice(page);
+
+  /* Před odesláním není faktura označená jako odeslaná. */
+  await expect(page.locator('.title-line .badge-sent')).toHaveCount(0);
+  await expect(page.getByTestId('invoice-send-reminder')).toBeVisible();
+
+  /* Běžné odeslání: šablona, uložení data a odznak. */
+  await page.getByRole('button', { name: 'E-mail', exact: true }).click();
+  let dialog = page.locator('dialog.modal[open]');
+  await expect(dialog.getByTestId('email-subject')).toHaveText(
+    `Lekce angličtiny - Faktura č. ${invoiceNumber}`,
+  );
+  await dialog.getByTestId('email-gmail-send').click();
+  await expect(dialog.getByText('E-mail byl odeslán')).toBeVisible();
+  await expect(dialog.getByTestId('email-gmail-send')).toHaveText('Odeslat znovu přes Gmail');
+  await dialog.locator('.modal-foot').getByRole('button', { name: 'Zavřít', exact: true }).click();
+
+  await expect(page.locator('.title-line .badge-sent')).toHaveText('Odesláno');
+  await expect(page.locator('.detail-aside')).toContainText('Odesláno');
+
+  /* Upomínka: vlastní předmět a text, stav zůstává Vystavená. */
+  await page.getByTestId('invoice-send-reminder').click();
+  dialog = page.locator('dialog.modal[open]');
+  await expect(dialog.getByRole('heading', { name: `Upomínka k faktuře č. ${invoiceNumber}` })).toBeVisible();
+  await expect(dialog.getByTestId('email-subject')).toHaveText(
+    `Upomínka - Lekce angličtiny - Faktura č. ${invoiceNumber}`,
+  );
+  await expect(dialog.getByTestId('email-body')).toContainText(
+    `připomínám úhradu faktury č. ${invoiceNumber} na částku 2 800,00 Kč, která byla splatná dne`,
+  );
+  await expect(dialog.getByTestId('email-body')).toContainText('Děkuji,');
+  await expect(dialog.getByTestId('email-body')).toContainText('Mgr. Adéla Nováková');
+  await expect(dialog.getByTestId('email-body')).not.toContainText('@');
+  await expect(dialog.getByTestId('email-gmail-send')).toHaveText('Odeslat upomínku přes Gmail');
+  await dialog.getByTestId('email-gmail-send').click();
+  await expect(dialog.getByText('Upomínka byla odeslána')).toBeVisible();
+  await expect(dialog.getByTestId('email-gmail-send')).toHaveText('Odeslat upomínku znovu');
+  await dialog.locator('.modal-foot').getByRole('button', { name: 'Zavřít', exact: true }).click();
+
+  await expect(page.locator('.title-line .badge-issued')).toHaveText('Vystavená');
+  await expect(page.locator('.title-line .badge-sent')).toHaveText('Odesláno');
+  await expect(page.locator('.detail-aside')).toContainText('Odesláno');
+  await expect(page.locator('.detail-aside')).toContainText('Upomínka odeslána');
+
+  expect(capturedSends).toHaveLength(2);
+  const reminderMime = decodeBase64Url(capturedSends[1].raw);
+  const reminderSubject = reminderMime.match(/^Subject: ((?:[^\r\n]|\r\n[ \t])*)/m)?.[1] ?? '';
+  expect(decodeSubject(reminderSubject)).toBe(
+    `Upomínka - Lekce angličtiny - Faktura č. ${invoiceNumber}`,
+  );
+  const reminderTextPart =
+    reminderMime.split('Content-Transfer-Encoding: base64\r\n\r\n')[1]?.split('\r\n--')[0] ?? '';
+  const reminderBody = Buffer.from(reminderTextPart.replace(/\r\n/g, ''), 'base64')
+    .toString('utf8')
+    .replace(/\u00a0/g, ' ');
+  expect(reminderBody).toContain('připomínám úhradu faktury');
+  expect(reminderBody).toContain('Děkuji,\r\nMgr. Adéla Nováková');
+  expect(reminderBody).not.toContain('@');
+  expect(capturedSends[1].authorization).toBe(`Bearer ${ACCESS_TOKEN}`);
+
+  /* Odznak v přehledu a zachování dat po reloadu. */
+  await navTo(page, 'Faktury');
+  const invoiceRow = page.locator('.invoice-row', { hasText: invoiceNumber });
+  await expect(invoiceRow.locator('.badge-sent')).toHaveText('Odesláno');
+  await invoiceRow.click();
+  await page.reload();
+  await expect(page.locator('.title-line .badge-sent')).toHaveText('Odesláno');
+  await expect(page.locator('.detail-aside')).toContainText('Upomínka odeslána');
+
+  /* Po zaplacení je odznak stále vidět, ale upomínku už poslat nelze. */
+  await page.getByTestId('invoice-toggle-paid').click();
+  await expect(page.locator('.title-line .badge-paid')).toHaveText('Zaplaceno');
+  await expect(page.locator('.title-line .badge-sent')).toHaveText('Odesláno');
+  await expect(page.getByTestId('invoice-send-reminder')).toHaveCount(0);
 });

@@ -2,7 +2,7 @@
 /**
  * Generátor syntetických dat pro testování aplikace Faktury.
  *
- * Výstupem je platná záloha formátu verze 4, kterou lze načíst v aplikaci přes
+ * Výstupem je platná záloha formátu verze 5, kterou lze načíst v aplikaci přes
  * Nastavení → Obnovit ze zálohy (nebo na úvodní obrazovce). Všechna data jsou
  * smyšlená a deterministická – stejný rok a verze skriptu vytvoří stejný soubor.
  *
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(SCRIPT_DIR, '..');
 const SEEDS_DIR = path.join(ROOT_DIR, 'seeds');
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.3.0';
 
 function fail(message) {
   console.error(`Chyba: ${message}`);
@@ -283,6 +283,8 @@ function buildSeed(year) {
     lines,
     paymentMethod = 'bank_transfer',
     note = '',
+    sentAt = null,
+    reminderSentAt = null,
     paidAt = null,
     voidedAt = null,
     voidReason = '',
@@ -326,6 +328,8 @@ function buildSeed(year) {
       createdAt,
       updatedAt,
       issuedAt,
+      sentAt,
+      reminderSentAt,
       paidAt,
       voidedAt,
       voidReason,
@@ -348,6 +352,9 @@ function buildSeed(year) {
   }) {
     const number = nextNumber(numberYear);
     const dueIso = isoDate(...dueDate);
+    const sentAt =
+      status === 'issued' || status === 'paid' ? timestamp(...issueDate, 10, 30) : null;
+    const reminderSentAt = id === 'seed-invoice-002' ? timestamp(...dueDate, 12) : null;
     addInvoice({
       id,
       number,
@@ -359,6 +366,8 @@ function buildSeed(year) {
       lines,
       paymentMethod,
       note,
+      sentAt,
+      reminderSentAt,
       paidAt: status === 'paid' ? `${dueIso}T10:15:00.000Z` : null,
       voidedAt: status === 'voided' && voidDate ? timestamp(...voidDate, 12) : null,
       voidReason,
@@ -743,7 +752,7 @@ function buildSeed(year) {
 
   return {
     format: 'adeli-faktura-backup',
-    version: 4,
+    version: 5,
     exportedAt: timestamp(year, 12, 31, 12),
     appVersion: APP_VERSION,
     data: {
