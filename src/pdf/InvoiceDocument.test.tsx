@@ -6,7 +6,12 @@ import QRCode from 'qrcode';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { extractPdfText } from '../../tests/helpers/pdf';
 import { buildSpdString } from '../domain/spd';
-import { InvoiceDocument, estimateSummaryHeight, planInvoicePages } from './InvoiceDocument';
+import {
+  InvoiceDocument,
+  estimateSummaryHeight,
+  invoiceHeaderHeight,
+  planInvoicePages,
+} from './InvoiceDocument';
 import { PDF_FONT_FAMILY } from './pdfTheme';
 import type { InvoicePdfInput } from './types';
 
@@ -128,6 +133,15 @@ describe('InvoiceDocument PDF', () => {
     expect(text).not.toContain('Daňový doklad');
     expect(text).not.toContain('JEDNOTKA');
     expect(text).not.toContain('hodina');
+  });
+
+  it('derives the logo height from the full right-hand header block for each status', () => {
+    // Issued: title + label + number. Other states also render a status badge;
+    // drafts use the shorter draft-number line plus the KONCEPT badge.
+    expect(invoiceHeaderHeight('issued')).toBeCloseTo(63.57, 2);
+    expect(invoiceHeaderHeight('draft')).toBeCloseTo(80.04, 2);
+    expect(invoiceHeaderHeight('paid')).toBeCloseTo(83.89, 2);
+    expect(invoiceHeaderHeight('voided')).toBeCloseTo(83.89, 2);
   });
 
   it('replaces the header brand name with the logo while keeping the supplier name elsewhere', async () => {
