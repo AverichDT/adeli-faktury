@@ -38,9 +38,10 @@ test('restart prohlížeče se stejným profilem a adresou zachová data', async
     page = context.pages()[0] ?? (await context.newPage());
 
     await page.goto(`${origin}/`);
-    // Žádné přesměrování na první nastavení – dodavatel je uložený.
-    await expect(page).toHaveURL(/\/faktury$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Faktury' })).toBeVisible();
+    // Žádné přesměrování na první nastavení – dodavatel je uložený a načte se úvodní přehled.
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Dobrý den' })).toBeVisible();
+    await expect(page.getByTestId('home-module-studenti')).toContainText('1 aktivní student');
 
     await navTo(page, 'Odběratelé');
     await expect(page.locator('.customer-row')).toHaveCount(1);

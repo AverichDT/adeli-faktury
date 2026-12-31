@@ -21,6 +21,15 @@ Seed je běžná záloha formátu verze 5, takže projde stejnou validací jako 
 - 46 lekcí, část s poznámkou a část bez poznámky.
 - 24 faktur: vystavené, zaplacené, stornovanou, koncept a fakturu s hotovostí. Vystavené a zaplacené faktury mají vyplněné datum odeslání, jedna vystavená faktura i datum upomínky.
 - 4 uložené měsíční kalkulace (únor, březen, září, listopad).
+- datum poslední zálohy je záměrně 15. 11. daného roku – k 31. 12. je tedy starší než 30 dní, takže úvodní přehled zobrazí upozornění na zálohu.
+
+### Úvodní přehled (landing page)
+
+Seed je připravený tak, aby na úvodním přehledu byly vidět všechny části včetně upozornění. Hodnoty platí k 31. 12. 2026; v jiném roce se mohou termíny splatnosti vůči aktuálnímu dni lišit.
+
+- **K vyřízení:** 9 faktur po splatnosti (14 035 Kč), 1 aktivní student s přečerpanými hodinami (Tomáš Dvořák, −1 h), záloha starší než 30 dní a 1 koncept.
+- **Karty modulů:** k úhradě 15 635 Kč za 10 faktur, zbývá odučit 30,5 h, 4 aktivní studenti, poslední záloha je zobrazená jen v upozornění.
+- **Filtr Po splatnosti:** na stránce Faktury zobrazí 9 faktur; odkaz z přehledu na něj vede přímo.
 
 ### Očekávané hodnoty pro rok 2026
 

@@ -59,6 +59,20 @@ export function formatDateTimeCs(isoDateTime: string | null | undefined): string
   return `${day}. ${month}. ${year} ${hours}:${minutes}`;
 }
 
+const longDateFormatter = new Intl.DateTimeFormat('cs-CZ', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+/** Date with a Czech weekday, e.g. "Čtvrtek 31. prosince 2026". */
+export function formatLongDateCs(date: Date): string {
+  if (Number.isNaN(date.getTime())) return '—';
+  const formatted = longDateFormatter.format(date);
+  return formatted.charAt(0).toLocaleUpperCase('cs-CZ') + formatted.slice(1);
+}
+
 /** Comparison compatible with ISO dates: negative when a < b. */
 export function compareIsoDates(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;

@@ -5,6 +5,7 @@ import {
   Cloud,
   FileText,
   GraduationCap,
+  LayoutDashboard,
   Menu,
   Receipt,
   Settings,
@@ -16,6 +17,7 @@ import { APP_VERSION } from '../domain/constants';
 import { ToastProvider } from '../components/Toast';
 
 const NAV_ITEMS = [
+  { to: '/', label: 'Přehled', icon: LayoutDashboard },
   { to: '/faktury', label: 'Faktury', icon: FileText },
   { to: '/finance', label: 'Finance', icon: Wallet },
   { to: '/vyuka', label: 'Výuka', icon: BookOpenCheck },
@@ -46,7 +48,7 @@ export function AppLayout() {
         >
           {menuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
-        <Link to="/faktury" className="brand brand-mobile" onClick={closeMenu}>
+        <Link to="/" className="brand brand-mobile" onClick={closeMenu}>
           <span className="brand-mark" aria-hidden="true">
             <Receipt size={19} />
           </span>
@@ -58,7 +60,7 @@ export function AppLayout() {
       </header>
 
       <aside id="app-sidebar" className={`sidebar${menuOpen ? ' sidebar-open' : ''}`}>
-        <Link to="/faktury" className="brand" onClick={closeMenu}>
+        <Link to="/" className="brand" onClick={closeMenu}>
           <span className="brand-mark" aria-hidden="true">
             <Receipt size={22} />
           </span>
@@ -75,6 +77,7 @@ export function AppLayout() {
               <NavLink
                 key={item.to}
                 to={item.to}
+                end={item.to === '/'}
                 className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                 onClick={closeMenu}
               >

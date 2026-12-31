@@ -8,6 +8,10 @@ _(žádné otevřené položky)_
 
 ## Hotovo
 
+### Připravovaná verze
+
+- [x] **Úvodní landing page** – úvodní stránka s velkými kartami fungujícími jako odkazy na jednotlivé moduly aplikace (Faktury, Finance, Výuka, Studenti, Odběratelé, Nastavení), se souhrnnými údaji na kartách a sekcí „K vyřízení“ (faktury po splatnosti, přečerpané hodiny, záloha, koncepty).
+
 ### Verze 2.3.0
 
 - [x] **Změna stavu studenta místo tlačítka „Ukončit“** – v seznamu studentů je místo tlačítka pro ukončení výběr stavu (*Pravidelný*, *Nepravidelný*, *Pauza*, *Ukončeno*); ukončení se potvrzuje.
