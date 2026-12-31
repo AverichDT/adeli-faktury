@@ -87,6 +87,7 @@ export function Alert({
 export const STATUS_LABELS: Record<InvoiceStatus, string> = {
   draft: 'Koncept',
   issued: 'Vystavená',
+  paid: 'Zaplaceno',
   voided: 'Stornovaná',
 };
 

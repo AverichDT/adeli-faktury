@@ -7,7 +7,7 @@ import type { Invoice, Lesson } from './types';
  * Attendance / hour capital rules.
  *
  * Balance of a student is always derived (never stored):
- *   remaining = Σ quantities of ALL lines on issued invoices of the student
+ *   remaining = Σ quantities of ALL lines on issued or paid invoices of the student
  *             − Σ hours of lesson entries of the student
  *
  * Drafts and voided invoices contribute 0, so voiding an invoice subtracts its
@@ -51,6 +51,20 @@ export function normalizeLessonHours(raw: string): string {
   return value ? value.toString() : raw.trim();
 }
 
+/** Trims an optional lesson note and collapses repeated whitespace/newlines. */
+export function normalizeLessonNote(raw: string | null | undefined): string {
+  return (raw ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/** Czech validation message for an optional lesson note, or null when valid. */
+export function validateLessonNote(raw: string | null | undefined): string | null {
+  const note = normalizeLessonNote(raw);
+  if (note.length > LIMITS.maxLessonNote) {
+    return `Poznámka k lekci může mít nejvýše ${LIMITS.maxLessonNote} znaků.`;
+  }
+  return null;
+}
+
 const hoursFormatter = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 3 });
 
 /** Formats hours in Czech: "1.5" -> "1,5 h" (with a non-breaking space). */
@@ -62,15 +76,22 @@ export function formatHours(hours: Decimal | string | null | undefined): string 
   return `${hoursFormatter.format(safe)}\u00a0h`;
 }
 
-/** Sum of quantities of all lines on issued invoices linked to the student. */
+/** Sum of quantities of all lines on one invoice (regardless of line unit). */
+export function invoiceHours(invoice: Invoice): Decimal {
+  let total = new Decimal(0);
+  for (const line of invoice.lines) {
+    const quantity = parseDecimal(line.quantity);
+    if (quantity) total = total.plus(quantity);
+  }
+  return total;
+}
+
+/** Sum of quantities of all lines on issued or paid invoices linked to the student. */
 export function invoicedHoursForStudent(invoices: readonly Invoice[], studentId: string): Decimal {
   let total = new Decimal(0);
   for (const invoice of invoices) {
-    if (invoice.status !== 'issued' || invoice.studentId !== studentId) continue;
-    for (const line of invoice.lines) {
-      const quantity = parseDecimal(line.quantity);
-      if (quantity) total = total.plus(quantity);
-    }
+    if ((invoice.status !== 'issued' && invoice.status !== 'paid') || invoice.studentId !== studentId) continue;
+    total = total.plus(invoiceHours(invoice));
   }
   return total;
 }

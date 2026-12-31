@@ -7,6 +7,7 @@ import {
   computeStudentAttendance,
   formatHours,
   validateLessonHours,
+  validateLessonNote,
 } from '../../domain/attendance';
 import { LIMITS } from '../../domain/constants';
 import { pluralCs } from '../../domain/czech';
@@ -27,14 +28,16 @@ interface StudentAttendanceCardProps {
 
 export function StudentAttendanceCard({ student, invoices, lessons }: StudentAttendanceCardProps) {
   const { notify } = useToast();
-  const isArchived = student.archivedAt !== null;
+  const isEnded = student.status === 'ended';
   const attendance = useMemo(
     () => computeStudentAttendance(student.id, invoices, lessons),
     [student.id, invoices, lessons],
   );
 
   const [lessonHours, setLessonHours] = useState(DEFAULT_LESSON_HOURS);
+  const [lessonNote, setLessonNote] = useState('');
   const [lessonError, setLessonError] = useState<string | null>(null);
+  const [noteError, setNoteError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<Lesson | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -56,20 +59,27 @@ export function StudentAttendanceCard({ student, invoices, lessons }: StudentAtt
   const handleAddLesson = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (adding) return;
-    const validationError = validateLessonHours(lessonHours);
-    if (validationError) {
-      setLessonError(validationError);
-      return;
-    }
+    const hoursValidation = validateLessonHours(lessonHours);
+    const noteValidation = validateLessonNote(lessonNote);
+    setLessonError(hoursValidation);
+    setNoteError(noteValidation);
+    if (hoursValidation || noteValidation) return;
     setAdding(true);
     try {
-      const lesson = await addLesson(student.id, lessonHours);
+      const lesson = await addLesson(student.id, lessonHours, { note: lessonNote });
       setLessonHours(DEFAULT_LESSON_HOURS);
+      setLessonNote('');
       setLessonError(null);
+      setNoteError(null);
       notify(`Lekce (${formatHours(lesson.hours)}) byla přidána.`);
     } catch (error) {
       if (error instanceof ValidationError) {
-        setLessonError(error.issues[0]?.message ?? errorMessage(error));
+        const noteIssue = error.issues.find((issue) => issue.path === 'note');
+        if (noteIssue) {
+          setNoteError(noteIssue.message);
+        } else {
+          setLessonError(error.issues[0]?.message ?? errorMessage(error));
+        }
       } else {
         const message = errorMessage(error, 'Lekci se nepodařilo přidat.');
         setLessonError(message);
@@ -145,9 +155,9 @@ export function StudentAttendanceCard({ student, invoices, lessons }: StudentAtt
           </div>
         </div>
 
-        {isArchived ? (
+        {isEnded ? (
           <p className="attendance-archived-note">
-            Student je archivovaný – přidávat nové lekce nelze. Stávající lekce můžete dál odebírat, například při
+            Student je ukončený – přidávat nové lekce nelze. Stávající lekce můžete dál odebírat, například při
             opravě omylu.
           </p>
         ) : (
@@ -197,12 +207,41 @@ export function StudentAttendanceCard({ student, invoices, lessons }: StudentAtt
               <p className="field-error" id="lesson-hours-error" role="alert">
                 {lessonError}
               </p>
-            ) : (
-              <p className="field-hint">
-                Výchozí hodnota je 1 hodina, krok 0,5 hodiny, maximum {LIMITS.maxLessonHours} hodiny na jednu
-                lekci. Čas lekce se zaznamená jako aktuální okamžik.
-              </p>
-            )}
+            ) : null}
+            <div className="lesson-note-field">
+              <label className="field-label" htmlFor="lesson-note">
+                Poznámka k lekci (nepovinná)
+              </label>
+              <input
+                id="lesson-note"
+                className={`input${noteError ? ' input-invalid' : ''}`}
+                type="text"
+                autoComplete="off"
+                maxLength={LIMITS.maxLessonNote}
+                placeholder="Např. co se probíralo, co studentovi nejde…"
+                value={lessonNote}
+                aria-invalid={Boolean(noteError)}
+                aria-describedby={noteError ? 'lesson-note-error' : 'lesson-note-hint'}
+                onChange={(event) => {
+                  setLessonNote(event.target.value);
+                  if (noteError) setNoteError(null);
+                }}
+              />
+              {noteError ? (
+                <p className="field-error" id="lesson-note-error" role="alert">
+                  {noteError}
+                </p>
+              ) : (
+                <p className="field-hint" id="lesson-note-hint">
+                  Krátká poznámka se zobrazí v seznamu lekcí. Rychlé „+1 h“ v přehledu Výuka poznámku
+                  nepřidává.
+                </p>
+              )}
+            </div>
+            <p className="field-hint">
+              Výchozí hodnota je 1 hodina, krok 0,5 hodiny, maximum {LIMITS.maxLessonHours} hodiny na jednu
+              lekci. Čas lekce se zaznamená jako aktuální okamžik.
+            </p>
           </form>
         )}
 
@@ -218,8 +257,11 @@ export function StudentAttendanceCard({ student, invoices, lessons }: StudentAtt
               {lessons.map((lesson) => (
                 <li key={lesson.id} className="lesson-row" data-testid="lesson-row">
                   <div className="lesson-main">
-                    <span className="lesson-date">{formatDateTimeCs(lesson.taughtAt)}</span>
-                    <span className="lesson-hours">{formatHours(lesson.hours)}</span>
+                    <div className="lesson-summary">
+                      <span className="lesson-date">{formatDateTimeCs(lesson.taughtAt)}</span>
+                      <span className="lesson-hours">{formatHours(lesson.hours)}</span>
+                    </div>
+                    {lesson.note ? <p className="lesson-note">{lesson.note}</p> : null}
                   </div>
                   <button
                     type="button"

@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AppLayout } from './app/AppLayout';
 import { NotFoundPage, RouteErrorPage } from './app/RoutePages';
 import { VyukaPage } from './features/attendance/VyukaPage';
+import { FinancePage } from './features/finance/FinancePage';
 import { InvoiceDetailPage } from './features/invoices/InvoiceDetailPage';
 import { InvoiceEditorPage } from './features/invoices/InvoiceEditorPage';
 import { InvoicesPage } from './features/invoices/InvoicesPage';
@@ -31,6 +32,7 @@ export const router = createBrowserRouter(
         { path: 'faktury/nova', element: <InvoiceEditorPage /> },
         { path: 'faktury/:id', element: <InvoiceDetailPage /> },
         { path: 'faktury/:id/upravit', element: <InvoiceEditorPage /> },
+        { path: 'finance', element: <FinancePage /> },
         { path: 'vyuka', element: <VyukaPage /> },
         { path: 'studenti', element: <StudentsPage /> },
         { path: 'studenti/novy', element: <StudentFormPage /> },

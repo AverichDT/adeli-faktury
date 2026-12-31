@@ -12,6 +12,7 @@ import { balanceTone } from '../../domain/attendance';
 import { formatDateCs } from '../../domain/dates';
 import { errorMessage } from '../../domain/errors';
 import { isSupplierConfigured } from '../../domain/invoice';
+import { isStudentActive } from '../../domain/students';
 import type { Invoice, Lesson, Payer, Student } from '../../domain/types';
 import { EmptyState, LoadingBlock } from '../../components/ui';
 import { useToast } from '../../components/Toast';
@@ -54,7 +55,7 @@ function VyukaOverview({ students, invoices, lessons, payers }: VyukaOverviewPro
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const activeStudents = useMemo(
-    () => students.filter((student) => student.archivedAt === null),
+    () => students.filter((student) => isStudentActive(student)),
     [students],
   );
   const payersById = useMemo(() => {
@@ -95,8 +96,8 @@ function VyukaOverview({ students, invoices, lessons, payers }: VyukaOverviewPro
           <p className="eyebrow">Výuka</p>
           <h1 className="page-title">Výuka a zbývající hodiny</h1>
           <p className="page-subtitle">
-            Kolik hodin má každý student zaplaceno z vystavených faktur a kolik ještě zbývá odučit. Odučené lekce
-            se odečítají, stornované faktury ani koncepty se do zůstatku nepočítají.
+            Kolik hodin má každý student zaplaceno z vystavených a zaplacených faktur a kolik ještě zbývá odučit.
+            Odučené lekce se odečítají, stornované faktury ani koncepty se do zůstatku nepočítají.
           </p>
         </div>
         <div className="actions-row">
@@ -142,7 +143,7 @@ function VyukaOverview({ students, invoices, lessons, payers }: VyukaOverviewPro
         <EmptyState
           icon={<GraduationCap size={30} />}
           title="Zatím žádní aktivní studenti"
-          description="Přidejte studenta, vystavte mu fakturu za výuku a tady uvidíte, kolik hodin ještě zbývá odučit. Archivovaní studenti se v tomto přehledu nezobrazují."
+          description="Přidejte studenta, vystavte mu fakturu za výuku a tady uvidíte, kolik hodin ještě zbývá odučit. Ukončení studenti se v tomto přehledu nezobrazují."
           action={
             <Link to="/studenti/novy" className="btn btn-primary btn-lg">
               <Plus size={18} aria-hidden="true" />

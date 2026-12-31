@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Ban,
+  CircleCheck,
   Copy,
   Download,
   ExternalLink,
@@ -11,9 +12,11 @@ import {
   Mail,
   RefreshCw,
   Receipt,
+  RotateCcw,
+  Send,
 } from 'lucide-react';
 import { useInvoice } from '../../data/hooks';
-import { duplicateInvoiceAsDraft, voidInvoice } from '../../data/repositories';
+import { duplicateInvoiceAsDraft, setInvoicePaid, voidInvoice } from '../../data/repositories';
 import { formatDateCs, formatDateTimeCs } from '../../domain/dates';
 import { buildInvoiceEmailDraft, buildPdfFileName } from '../../domain/email';
 import { errorMessage, ValidationError } from '../../domain/errors';
@@ -21,6 +24,9 @@ import { calculateLineAmountHaler, formatMoney, formatPriceCs, formatQuantityCs 
 import type { Invoice } from '../../domain/types';
 import { createInvoicePdfBlob, openPdfInNewTab, downloadBlob } from '../../pdf/invoicePdf';
 import { pdfInputFromInvoice } from '../../pdf/types';
+import { preloadGoogleIdentityServices } from '../../lib/gmail/client';
+import { getGmailClientId } from '../../lib/gmail/config';
+import { sendInvoiceEmailViaGmail } from '../../lib/gmail/sendInvoiceEmail';
 import { Alert, EmptyState, LoadingBlock, StatusBadge } from '../../components/ui';
 import { ConfirmDialog, Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
@@ -123,10 +129,29 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
   /* ------------------------ Duplicate / void ------------------------ */
 
   const [duplicating, setDuplicating] = useState(false);
+  const [paidBusy, setPaidBusy] = useState(false);
   const [voidOpen, setVoidOpen] = useState(false);
   const [voidReason, setVoidReason] = useState('');
   const [voidBusy, setVoidBusy] = useState(false);
   const [voidError, setVoidError] = useState<string | null>(null);
+
+  const handleTogglePaid = async () => {
+    if (paidBusy) return;
+    const wasPaid = invoice.status === 'paid';
+    setPaidBusy(true);
+    try {
+      await setInvoicePaid(invoice.id, !wasPaid);
+      notify(
+        wasPaid
+          ? `Faktura č. ${number} už není označená jako zaplacená.`
+          : `Faktura č. ${number} byla označena jako zaplacená.`,
+      );
+    } catch (error) {
+      notify(errorMessage(error, 'Stav zaplacení se nepodařilo změnit.'), 'error');
+    } finally {
+      setPaidBusy(false);
+    }
+  };
 
   const handleDuplicate = async () => {
     setDuplicating(true);
@@ -169,6 +194,10 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
   /* ------------------------------ Email ----------------------------- */
 
   const [emailOpen, setEmailOpen] = useState(false);
+  const [emailSending, setEmailSending] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState<{ to: string } | null>(null);
+  const gmailConfigured = Boolean(getGmailClientId());
   const emailDraft = useMemo(
     () =>
       buildInvoiceEmailDraft({
@@ -191,10 +220,53 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
     }
   };
 
+  const openEmailDialog = () => {
+    setEmailError(null);
+    setEmailSent(null);
+    setEmailOpen(true);
+    if (gmailConfigured) preloadGoogleIdentityServices();
+  };
+
+  const closeEmailDialog = () => {
+    setEmailOpen(false);
+    setEmailError(null);
+  };
+
+  const handleSendGmail = async () => {
+    if (emailSending || pdfState.status !== 'ready') return;
+    setEmailError(null);
+    setEmailSent(null);
+    setEmailSending(true);
+    try {
+      await sendInvoiceEmailViaGmail({
+        to: emailDraft.to,
+        subject: emailDraft.subject,
+        body: emailDraft.body,
+        fromName: supplier?.name ?? '',
+        replyTo: supplier?.email ?? '',
+        attachment: {
+          fileName: buildPdfFileName(invoice.number),
+          blob: pdfState.blob,
+          contentType: 'application/pdf',
+        },
+      });
+      setEmailSent({ to: emailDraft.to });
+      notify(`E-mail s fakturou č. ${number} byl odeslán na ${emailDraft.to}.`);
+    } catch (error) {
+      const message = errorMessage(error, 'E-mail se nepodařilo odeslat přes Gmail.');
+      setEmailError(message);
+      notify(message, 'error');
+    } finally {
+      setEmailSending(false);
+    }
+  };
+
   /* ------------------------------ Render ---------------------------- */
 
   const isVoided = invoice.status === 'voided';
+  const isPaid = invoice.status === 'paid';
   const isIssued = invoice.status === 'issued';
+  const isFinalized = isIssued || isPaid;
   const hasCustomerEmail = Boolean(buyer?.email);
 
   return (
@@ -206,7 +278,9 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
 
       <div className="page-header">
         <div>
-          <p className="eyebrow">{isVoided ? 'Stornovaná faktura' : 'Vystavená faktura'}</p>
+          <p className="eyebrow">
+            {isVoided ? 'Stornovaná faktura' : isPaid ? 'Zaplacená faktura' : 'Vystavená faktura'}
+          </p>
           <div className="title-line">
             <h1 className="page-title">Faktura č. {number}</h1>
             <StatusBadge status={invoice.status} />
@@ -238,11 +312,11 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
           <ExternalLink size={17} aria-hidden="true" />
           Otevřít pro tisk
         </button>
-        {isIssued ? (
+        {isFinalized ? (
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => setEmailOpen(true)}
+            onClick={openEmailDialog}
             disabled={!hasCustomerEmail}
             title={hasCustomerEmail ? undefined : 'Odběratel nemá vyplněný e-mail. Doplňte ho v jeho kartě.'}
           >
@@ -250,17 +324,47 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
             E-mail
           </button>
         ) : null}
+        {isFinalized ? (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleTogglePaid}
+            disabled={paidBusy}
+            data-testid="invoice-toggle-paid"
+          >
+            {isPaid ? (
+              <RotateCcw size={17} aria-hidden="true" />
+            ) : (
+              <CircleCheck size={17} aria-hidden="true" />
+            )}
+            {paidBusy
+              ? 'Ukládám…'
+              : isPaid
+                ? 'Zrušit označení jako zaplaceno'
+                : 'Označit jako zaplaceno'}
+          </button>
+        ) : null}
         <button type="button" className="btn btn-secondary" onClick={handleDuplicate} disabled={duplicating}>
           <FilePlus2 size={17} aria-hidden="true" />
           {duplicating ? 'Vytvářím koncept…' : 'Vytvořit podobnou fakturu'}
         </button>
-        {isIssued ? (
+        {isFinalized ? (
           <button type="button" className="btn btn-danger-outline" onClick={openVoidDialog}>
             <Ban size={17} aria-hidden="true" />
             Stornovat fakturu
           </button>
         ) : null}
       </div>
+
+      {isPaid ? (
+        <Alert tone="success" title="Faktura je zaplacená">
+          <p>
+            Faktura č. <strong>{number}</strong> byla označena jako zaplacená
+            {invoice.paidAt ? ` ${formatDateTimeCs(invoice.paidAt)}` : ''}. PDF zaplacené faktury obsahuje odznak
+            ZAPLACENO a neobsahuje QR platbu.
+          </p>
+        </Alert>
+      ) : null}
 
       {isVoided ? (
         <Alert tone="warning" title="Tato faktura je stornovaná a neplatná">
@@ -277,7 +381,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
         </Alert>
       ) : null}
 
-      {!hasCustomerEmail && isIssued ? (
+      {!hasCustomerEmail && isFinalized ? (
         <Alert tone="info" title="Odběratel nemá e-mail">
           E-mailovou šablonu půjde otevřít, jakmile odběrateli doplníte e-mail v jeho kartě. PDF můžete poslat i
           ručně – stačí ho stáhnout.
@@ -361,8 +465,6 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
               <dd>{formatDateCs(invoice.issueDate)}</dd>
               <dt>Datum splatnosti</dt>
               <dd>{formatDateCs(invoice.dueDate)}</dd>
-              <dt>Datum uskutečnění plnění</dt>
-              <dd>{formatDateCs(invoice.supplyDate)}</dd>
               <dt>Forma úhrady</dt>
               <dd>{invoice.paymentMethod === 'bank_transfer' ? 'Převodem na účet' : 'Hotově'}</dd>
               {invoice.variableSymbol ? (
@@ -391,6 +493,12 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
               ) : null}
               <dt>Vystaveno</dt>
               <dd>{formatDateTimeCs(invoice.issuedAt)}</dd>
+              {invoice.paidAt ? (
+                <>
+                  <dt>Zaplaceno</dt>
+                  <dd>{formatDateTimeCs(invoice.paidAt)}</dd>
+                </>
+              ) : null}
               {isVoided ? (
                 <>
                   <dt>Stornováno</dt>
@@ -431,12 +539,12 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
       {/* E-mail modal ---------------------------------------------------- */}
       <Modal
         open={emailOpen}
-        onClose={() => setEmailOpen(false)}
+        onClose={closeEmailDialog}
         title={`E-mail k faktuře č. ${number}`}
         size="lg"
         footer={
           <>
-            <button type="button" className="btn btn-secondary" onClick={() => setEmailOpen(false)}>
+            <button type="button" className="btn btn-secondary" onClick={closeEmailDialog}>
               Zavřít
             </button>
             <button type="button" className="btn btn-secondary" onClick={handleCopyEmail}>
@@ -447,17 +555,48 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
               <Download size={16} aria-hidden="true" />
               Stáhnout PDF
             </button>
-            <a className="btn btn-primary" href={emailDraft.mailtoHref} data-testid="email-mailto-link">
-              <Mail size={16} aria-hidden="true" />
-              Otevřít e-mailového klienta
-            </a>
+            {gmailConfigured ? (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleSendGmail}
+                disabled={emailSending || pdfState.status !== 'ready'}
+                data-testid="email-gmail-send"
+              >
+                <Send size={16} aria-hidden="true" />
+                {emailSending ? 'Odesílám…' : emailSent ? 'Odeslat znovu přes Gmail' : 'Odeslat přes Gmail'}
+              </button>
+            ) : null}
           </>
         }
       >
-        <Alert tone="info" title="PDF přiložte ručně">
-          Aplikace e-maily neodesílá a neumí soubory přikládat. Nechte si otevřít e-mailového klienta tlačítkem níže,
-          a potom k němu přiložte PDF stažené tlačítkem „Stáhnout PDF“.
-        </Alert>
+        {gmailConfigured ? (
+          emailSent ? (
+            <Alert tone="success" title="E-mail byl odeslán">
+              Faktura byla odeslána přes Gmail na adresu <strong>{emailSent.to}</strong>.
+            </Alert>
+          ) : (
+            <Alert tone="info" title="Odeslání přes Gmail">
+              E-mail se odešle z přihlášeného Gmailu a PDF faktury se přiloží automaticky. Při prvním odeslání se
+              může otevřít přihlášení k účtu Google.
+            </Alert>
+          )
+        ) : (
+          <Alert tone="info" title="Gmail zatím není nastavený">
+            <p>
+              Pro odesílání e-mailů přímo z aplikace doplňte Google Client ID v{' '}
+              <Link to="/nastaveni#gmail" onClick={closeEmailDialog}>
+                Nastavení → Odesílání e-mailů přes Gmail
+              </Link>
+              .
+            </p>
+          </Alert>
+        )}
+        {emailError ? (
+          <Alert tone="danger" title="E-mail se nepodařilo odeslat">
+            {emailError}
+          </Alert>
+        ) : null}
         <dl className="email-preview">
           <dt>Komu</dt>
           <dd data-testid="email-to">{emailDraft.to}</dd>
@@ -490,6 +629,12 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
           znovu nepřidělí. Fakturu nebude možné vrátit zpět ani znovu vystavit – pokud potřebujete novou, použijte
           „Vytvořit podobnou fakturu“.
         </p>
+        {isPaid ? (
+          <p>
+            Faktura je označená jako <strong>zaplacená</strong>. Stornováním ji označíte jako neplatnou; datum
+            zaplacení zůstane v detailu jako historický údaj.
+          </p>
+        ) : null}
         <p className="muted">
           PDF stornované faktury dostane vodoznak STORNOVÁNO, text „Faktura je stornovaná a neplatná.“ a nebude
           obsahovat QR platbu.

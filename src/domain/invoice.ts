@@ -16,6 +16,11 @@ import type {
   SupplierSnapshot,
 } from './types';
 
+export interface PayerInvoiceDefaults {
+  description: string;
+  unitPrice: string;
+}
+
 export function createEmptyLine(unit = DEFAULT_UNIT): InvoiceLine {
   return {
     id: newId(),
@@ -24,6 +29,38 @@ export function createEmptyLine(unit = DEFAULT_UNIT): InvoiceLine {
     unit,
     unitPrice: '',
   };
+}
+
+/** Reads the payer's optional default description and unit price for a new invoice line. */
+export function payerInvoiceDefaults(
+  payer: Pick<Payer, 'defaultLineDescription' | 'defaultLineUnitPrice'> | null | undefined,
+): PayerInvoiceDefaults {
+  return {
+    description: payer?.defaultLineDescription.trim() ?? '',
+    unitPrice: payer?.defaultLineUnitPrice.trim() ?? '',
+  };
+}
+
+function lineMatchesDefaults(line: InvoiceLine, defaults: PayerInvoiceDefaults): boolean {
+  return line.description === defaults.description && line.unitPrice === defaults.unitPrice;
+}
+
+/**
+ * Applies payer defaults to the initial line of a new invoice without ever
+ * overwriting a line the user has already edited. The line is considered
+ * untouched when it is empty or still matches the previous payer's defaults.
+ */
+export function applyPayerDefaultsToInitialLine(
+  lines: readonly InvoiceLine[],
+  previousDefaults: PayerInvoiceDefaults,
+  nextDefaults: PayerInvoiceDefaults,
+): readonly InvoiceLine[] {
+  if (lines.length !== 1) return lines;
+  const line = lines[0];
+  const isEmpty = line.description.trim() === '' && line.unitPrice.trim() === '';
+  if (!isEmpty && !lineMatchesDefaults(line, previousDefaults)) return lines;
+  if (lineMatchesDefaults(line, nextDefaults)) return lines;
+  return [{ ...line, description: nextDefaults.description, unitPrice: nextDefaults.unitPrice }];
 }
 
 export function supplierSnapshot(settings: SupplierSettings): SupplierSnapshot {
@@ -90,22 +127,31 @@ export function isSupplierConfigured(settings: SupplierSettings | null | undefin
 
 export function createDefaultInvoiceFormValues(
   settings: SupplierSettings | null,
-  options: { today?: string; studentId?: string; payerId?: string } = {},
+  options: {
+    today?: string;
+    studentId?: string;
+    payerId?: string;
+    payerDefaults?: PayerInvoiceDefaults;
+  } = {},
 ): InvoiceFormValues {
   const today = options.today ?? todayIso();
   const dueDays = settings?.defaultDueDays ?? DEFAULT_DUE_DAYS;
   const unit = settings?.defaultUnit.trim() || DEFAULT_UNIT;
   const paymentMethod = settings?.defaultPaymentMethod ?? DEFAULT_PAYMENT_METHOD;
+  const line = createEmptyLine(unit);
+  if (options.payerDefaults) {
+    line.description = options.payerDefaults.description;
+    line.unitPrice = options.payerDefaults.unitPrice;
+  }
   return {
     studentId: options.studentId ?? '',
     payerId: options.payerId ?? '',
     issueDate: today,
     dueDate: addDaysIso(today, dueDays),
-    supplyDate: today,
     dueDateIsManual: false,
     paymentMethod,
     variableSymbol: '',
-    lines: [createEmptyLine(unit)],
+    lines: [line],
     note: '',
   };
 }
@@ -116,7 +162,6 @@ export function invoiceToFormValues(invoice: Invoice): InvoiceFormValues {
     payerId: invoice.payerId ?? '',
     issueDate: invoice.issueDate,
     dueDate: invoice.dueDate,
-    supplyDate: invoice.supplyDate,
     dueDateIsManual: invoice.dueDateIsManual,
     paymentMethod: invoice.paymentMethod,
     variableSymbol: invoice.variableSymbol,

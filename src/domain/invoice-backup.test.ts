@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { parseBackupFile, validateBackupSemantics } from './backup';
 import { createDefaultSupplierSettings } from './constants';
-import { createDefaultInvoiceFormValues, studentNameForInvoice } from './invoice';
+import {
+  applyPayerDefaultsToInitialLine,
+  createDefaultInvoiceFormValues,
+  studentNameForInvoice,
+} from './invoice';
 import { calculateTotalHaler } from './money';
 import type {
   BackupFile,
+  FinanceMonth,
   Invoice,
   InvoiceFormValues,
   Lesson,
@@ -41,6 +46,8 @@ function validPayer(overrides: Partial<Payer> = {}): Payer {
     email: 'jana@example.cz',
     phone: '777 123 456',
     note: '',
+    defaultLineDescription: '',
+    defaultLineUnitPrice: '',
     createdAt: '2026-01-01T10:00:00.000Z',
     updatedAt: '2026-01-01T10:00:00.000Z',
     archivedAt: null,
@@ -53,10 +60,13 @@ function validStudent(overrides: Partial<Student> = {}): Student {
     id: 'student-1',
     name: 'Anna Nováková',
     note: '',
+    email: 'anna@example.cz',
+    birthday: '2010-05-12',
+    status: 'regular',
+    endedAt: null,
     payerId: 'payer-1',
     createdAt: '2026-01-01T10:00:00.000Z',
     updatedAt: '2026-01-01T10:00:00.000Z',
-    archivedAt: null,
     ...overrides,
   };
 }
@@ -67,6 +77,19 @@ function validLesson(overrides: Partial<Lesson> = {}): Lesson {
     studentId: 'student-1',
     taughtAt: '2026-12-10T15:00:00.000Z',
     hours: '1.5',
+    note: 'Minulý čas',
+    ...overrides,
+  };
+}
+
+function validFinanceMonth(overrides: Partial<FinanceMonth> = {}): FinanceMonth {
+  return {
+    id: '2026-12',
+    year: 2026,
+    month: 12,
+    mandatoryPaymentsHaler: 150000,
+    personalExpensesHaler: 80000,
+    updatedAt: '2026-12-20T10:00:00.000Z',
     ...overrides,
   };
 }
@@ -77,7 +100,6 @@ function validForm(overrides: Partial<InvoiceFormValues> = {}): InvoiceFormValue
     payerId: 'payer-1',
     issueDate: '2026-12-30',
     dueDate: '2027-01-06',
-    supplyDate: '2026-12-30',
     dueDateIsManual: false,
     paymentMethod: 'bank_transfer',
     variableSymbol: '',
@@ -131,7 +153,6 @@ function issuedInvoice(overrides: Partial<Invoice> = {}): Invoice {
     },
     issueDate: '2026-12-30',
     dueDate: '2027-01-06',
-    supplyDate: '2026-12-30',
     dueDateIsManual: false,
     paymentMethod: 'bank_transfer',
     variableSymbol: '2026001',
@@ -141,6 +162,7 @@ function issuedInvoice(overrides: Partial<Invoice> = {}): Invoice {
     createdAt: '2026-12-30T10:00:00.000Z',
     updatedAt: '2026-12-30T10:00:00.000Z',
     issuedAt: '2026-12-30T10:00:00.000Z',
+    paidAt: null,
     voidedAt: null,
     voidReason: '',
     ...overrides,
@@ -167,15 +189,16 @@ function validDraft(overrides: Partial<Invoice> = {}): Invoice {
 function validBackup(overrides: Partial<BackupFile['data']> = {}): BackupFile {
   return {
     format: 'adeli-faktura-backup',
-    version: 2,
+    version: 4,
     exportedAt: '2026-12-30T10:00:00.000Z',
-    appVersion: '2.0.0',
+    appVersion: '2.2.0',
     data: {
       settings: validSettings(),
       payers: [validPayer()],
       students: [validStudent()],
       lessons: [validLesson()],
       invoices: [issuedInvoice()],
+      financeMonths: [validFinanceMonth()],
       meta: { lastBackupAt: '2026-12-30T10:00:00.000Z' },
       ...overrides,
     },
@@ -238,13 +261,41 @@ describe('settings, payer and student validation', () => {
     );
   });
 
-  it('requires only a student name and limits its length and note', () => {
+  it('validates optional payer invoice-line defaults', () => {
+    const payer = validPayer({ defaultLineDescription: 'Výuka angličtiny', defaultLineUnitPrice: '350,50' });
+    expect(validatePayer(payer)).toEqual([]);
+    const invalid = validatePayer({
+      ...payer,
+      defaultLineDescription: 'x'.repeat(201),
+      defaultLineUnitPrice: 'abc',
+    });
+    expect(invalid.map((issue) => issue.path)).toEqual(
+      expect.arrayContaining(['defaultLineDescription', 'defaultLineUnitPrice']),
+    );
+    expect(
+      validatePayer({ ...payer, defaultLineUnitPrice: '1,234' }).map((issue) => issue.path),
+    ).toContain('defaultLineUnitPrice');
+    expect(
+      validatePayer({ ...payer, defaultLineUnitPrice: '0' }).map((issue) => issue.path),
+    ).toContain('defaultLineUnitPrice');
+  });
+
+  it('requires only a student name and validates optional e-mail, birthday and length limits', () => {
     expect(validateStudent({ name: 'Anna', note: '' })).toEqual([]);
     expect(validateStudent({ name: '  ', note: '' }).map((i) => i.path)).toEqual(['name']);
     expect(validateStudent({ name: 'x'.repeat(121), note: 'x'.repeat(1001) }).map((i) => i.path)).toEqual([
       'name',
       'note',
     ]);
+    expect(
+      validateStudent({ name: 'Anna', note: '', email: 'anna@example.cz', birthday: '2010-05-12' }),
+    ).toEqual([]);
+    expect(
+      validateStudent({ name: 'Anna', note: '', email: 'bad', birthday: '2010-02-31' }).map((i) => i.path),
+    ).toEqual(['email', 'birthday']);
+    expect(
+      validateStudent({ name: 'Anna', note: '', birthday: '2999-01-01' }).map((i) => i.path),
+    ).toEqual(['birthday']);
   });
 });
 
@@ -284,8 +335,43 @@ describe('invoice issue validation', () => {
       payerId: 'payer-1',
       issueDate: '2026-12-30',
       dueDate: '2027-01-06',
-      supplyDate: '2026-12-30',
     });
+    expect(defaults).not.toHaveProperty('supplyDate');
+  });
+
+  it('prefills the first line from payer defaults without overwriting edited lines', () => {
+    const settings = validSettings();
+    const defaults = createDefaultInvoiceFormValues(settings, {
+      today: '2026-12-30',
+      payerDefaults: { description: 'Výuka angličtiny', unitPrice: '350' },
+    });
+    expect(defaults.lines).toHaveLength(1);
+    expect(defaults.lines[0]).toMatchObject({ description: 'Výuka angličtiny', unitPrice: '350' });
+    expect(defaults.lines[0]).not.toHaveProperty('supplyDate');
+
+    const empty = createDefaultInvoiceFormValues(settings, { today: '2026-12-30' });
+    const applied = applyPayerDefaultsToInitialLine(
+      empty.lines,
+      { description: '', unitPrice: '' },
+      { description: 'Výuka', unitPrice: '400' },
+    );
+    expect(applied[0]).toMatchObject({ description: 'Výuka', unitPrice: '400' });
+
+    const edited = [{ ...empty.lines[0], description: 'Vlastní popis', unitPrice: '500' }];
+    const kept = applyPayerDefaultsToInitialLine(
+      edited,
+      { description: 'Výuka', unitPrice: '400' },
+      { description: 'Jiný', unitPrice: '450' },
+    );
+    expect(kept).toBe(edited);
+
+    const previousDefault = [{ ...empty.lines[0], description: 'Výuka', unitPrice: '400' }];
+    const replaced = applyPayerDefaultsToInitialLine(
+      previousDefault,
+      { description: 'Výuka', unitPrice: '400' },
+      { description: 'Jiný', unitPrice: '450' },
+    );
+    expect(replaced[0]).toMatchObject({ description: 'Jiný', unitPrice: '450' });
   });
 
   it('requires student, payer, dates, lines and a permitted due date', () => {
@@ -295,7 +381,6 @@ describe('invoice issue validation', () => {
         payerId: '',
         issueDate: '',
         dueDate: '',
-        supplyDate: '',
         note: 'x'.repeat(1001),
         variableSymbol: '12a',
       }),
@@ -308,7 +393,6 @@ describe('invoice issue validation', () => {
         'payerId',
         'issueDate',
         'dueDate',
-        'supplyDate',
         'note',
         'variableSymbol',
       ]),
@@ -383,17 +467,100 @@ describe('invoice issue validation', () => {
 });
 
 describe('backup validation', () => {
-  it('accepts a valid version 2 backup', () => {
+  it('accepts a valid version 4 backup with lesson notes and monthly calculations', () => {
     const result = parseBackupFile(validBackup());
     expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.backup.version).toBe(4);
+      expect(result.backup.data.lessons[0].note).toBe('Minulý čas');
+      expect(result.backup.data.financeMonths[0].mandatoryPaymentsHaler).toBe(150000);
+    }
   });
 
   it('rejects wrong format, version or shape', () => {
     expect(parseBackupFile({ format: 'something-else' }).ok).toBe(false);
     expect(parseBackupFile({ ...validBackup(), version: 1 }).ok).toBe(false);
-    expect(parseBackupFile({ ...validBackup(), version: 3 }).ok).toBe(false);
+    expect(parseBackupFile({ ...validBackup(), version: 5 }).ok).toBe(false);
     expect(parseBackupFile('text').ok).toBe(false);
     expect(parseBackupFile(null).ok).toBe(false);
+  });
+
+  it('migrates a version 3 backup: empty lesson notes and no saved calculations', () => {
+    const legacy = JSON.parse(JSON.stringify(validBackup())) as Record<string, unknown>;
+    legacy.version = 3;
+    legacy.appVersion = '2.1.0';
+    const data = (legacy as { data: Record<string, unknown> }).data;
+    delete data.financeMonths;
+    for (const lesson of data.lessons as Record<string, unknown>[]) delete lesson.note;
+
+    const result = parseBackupFile(legacy);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.backup.version).toBe(4);
+    expect(result.backup.data.lessons[0]).toMatchObject({ note: '' });
+    expect(result.backup.data.financeMonths).toEqual([]);
+  });
+
+  it('migrates a legacy version 2 backup (archived student, defaults, no supply date)', () => {
+    const legacyPayer = { ...validPayer() } as Record<string, unknown>;
+    delete legacyPayer.defaultLineDescription;
+    delete legacyPayer.defaultLineUnitPrice;
+    const legacyStudent = {
+      id: 'student-1',
+      name: 'Anna Nováková',
+      note: '',
+      payerId: 'payer-1',
+      createdAt: '2026-01-01T10:00:00.000Z',
+      updatedAt: '2026-01-01T10:00:00.000Z',
+      archivedAt: '2026-06-01T10:00:00.000Z',
+    };
+    const legacyInvoice = { ...issuedInvoice() } as Record<string, unknown>;
+    delete legacyInvoice.paidAt;
+    legacyInvoice.supplyDate = '2026-12-30';
+    const legacy = {
+      ...validBackup(),
+      version: 2,
+      appVersion: '2.0.0',
+      data: {
+        ...validBackup().data,
+        payers: [legacyPayer],
+        students: [legacyStudent],
+        invoices: [legacyInvoice],
+      },
+    };
+    const result = parseBackupFile(legacy);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.backup.version).toBe(4);
+    expect(result.backup.data.lessons[0]).toMatchObject({ note: '' });
+    expect(result.backup.data.financeMonths).toEqual([]);
+    expect(result.backup.data.payers[0]).toMatchObject({
+      defaultLineDescription: '',
+      defaultLineUnitPrice: '',
+    });
+    expect(result.backup.data.students[0]).toMatchObject({
+      email: '',
+      birthday: '',
+      status: 'ended',
+      endedAt: '2026-06-01T10:00:00.000Z',
+    });
+    expect(result.backup.data.invoices[0]).toMatchObject({ paidAt: null });
+    expect(result.backup.data.invoices[0]).not.toHaveProperty('supplyDate');
+  });
+
+  it('rejects a paid invoice without paidAt and accepts a valid paid invoice', () => {
+    const missing = validBackup({
+      invoices: [issuedInvoice({ status: 'paid', paidAt: null })],
+    });
+    expect(validateBackupSemantics(missing).some((message) => message.includes('paidAt'))).toBe(true);
+    const valid = validBackup({
+      invoices: [issuedInvoice({ status: 'paid', paidAt: '2027-01-05T10:00:00.000Z' })],
+    });
+    expect(validateBackupSemantics(valid)).toEqual([]);
+    expect(parseBackupFile(valid).ok).toBe(true);
+    expect(parseBackupFile(validBackup({ students: [validStudent({ status: 'ended', endedAt: null })] })).ok).toBe(
+      false,
+    );
   });
 
   it('rejects the old version 1 shape', () => {
@@ -485,6 +652,32 @@ describe('backup validation', () => {
     expect(validateBackupSemantics(validBackup({ lessons: [validLesson({ hours: '9' })] }))).toContainEqual(
       expect.stringContaining('nejvýše 8 hodin'),
     );
+  });
+
+  it('rejects invalid lesson notes and monthly calculator rows', () => {
+    const longNote = validateBackupSemantics(
+      validBackup({ lessons: [validLesson({ note: 'x'.repeat(201) })] }),
+    );
+    expect(longNote.some((message) => message.includes('Poznámka k lekci'))).toBe(true);
+
+    const duplicateMonth = validBackup({
+      financeMonths: [validFinanceMonth(), validFinanceMonth()],
+    });
+    expect(validateBackupSemantics(duplicateMonth)).toContain('Duplicitní měsíc kalkulačky: 2026-12.');
+    expect(parseBackupFile(duplicateMonth).ok).toBe(false);
+
+    const mismatched = validBackup({
+      financeMonths: [validFinanceMonth({ id: '2026-11', year: 2026, month: 12 })],
+    });
+    expect(
+      validateBackupSemantics(mismatched).some((message) => message.includes('neplatný rok, měsíc')),
+    ).toBe(true);
+    expect(parseBackupFile(mismatched).ok).toBe(false);
+
+    const negative = validBackup({
+      financeMonths: [validFinanceMonth({ personalExpensesHaler: -1 })],
+    });
+    expect(parseBackupFile(negative).ok).toBe(false);
   });
 
   it('rejects invalid settings, payers and snapshots', () => {

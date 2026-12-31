@@ -12,14 +12,17 @@ import {
   deleteDraftInvoice,
   duplicateInvoiceAsDraft,
   issueInvoice,
+  markInvoicesAsPaid,
   removeLesson,
   restoreBackup,
   saveDraftInvoice,
+  saveFinanceMonth,
   savePayer,
   saveSettings,
   saveStudent,
+  setInvoicePaid,
   setPayerArchived,
-  setStudentArchived,
+  setStudentStatus,
   settingsInitialNextNumber,
   voidInvoice,
   type PayerFormValues,
@@ -60,7 +63,6 @@ function validForm(overrides: Partial<InvoiceFormValues> = {}): InvoiceFormValue
     payerId: '',
     issueDate: '2026-12-30',
     dueDate: '2027-01-06',
-    supplyDate: '2026-12-30',
     dueDateIsManual: false,
     paymentMethod: 'bank_transfer',
     variableSymbol: '',
@@ -81,13 +83,14 @@ function validForm(overrides: Partial<InvoiceFormValues> = {}): InvoiceFormValue
 async function clearDatabase(): Promise<void> {
   await db.transaction(
     'rw',
-    [db.settings, db.payers, db.students, db.invoices, db.lessons, db.meta],
+    [db.settings, db.payers, db.students, db.invoices, db.lessons, db.financeMonths, db.meta],
     async () => {
       await db.settings.clear();
       await db.payers.clear();
       await db.students.clear();
       await db.lessons.clear();
       await db.invoices.clear();
+      await db.financeMonths.clear();
       await db.meta.clear();
     },
   );
@@ -167,6 +170,31 @@ describe('payers repository', () => {
     expect(restored.createdAt).toBe(created.createdAt);
   });
 
+  it('saves and normalizes default invoice-line values', async () => {
+    const created = await savePayer(
+      payerValues({
+        defaultLineDescription: '  Výuka angličtiny  ',
+        defaultLineUnitPrice: ' 350,50 ',
+      }),
+    );
+    expect(created.defaultLineDescription).toBe('Výuka angličtiny');
+    expect(created.defaultLineUnitPrice).toBe('350,50');
+    const stored = await db.payers.get(created.id);
+    expect(stored?.defaultLineDescription).toBe('Výuka angličtiny');
+    expect(stored?.defaultLineUnitPrice).toBe('350,50');
+
+    const updated = await savePayer(payerValues({ defaultLineDescription: '', defaultLineUnitPrice: '' }), created.id);
+    expect(updated.defaultLineDescription).toBe('');
+    expect(updated.defaultLineUnitPrice).toBe('');
+
+    await expect(
+      savePayer(payerValues({ defaultLineUnitPrice: 'abc' })),
+    ).rejects.toMatchObject({ issues: [expect.objectContaining({ path: 'defaultLineUnitPrice' })] });
+    await expect(
+      savePayer(payerValues({ defaultLineDescription: 'x'.repeat(201) })),
+    ).rejects.toMatchObject({ issues: [expect.objectContaining({ path: 'defaultLineDescription' })] });
+  });
+
   it('rejects invalid input and missing ids', async () => {
     await expect(savePayer(payerValues({ email: 'bad' }))).rejects.toBeInstanceOf(ValidationError);
     await expect(savePayer(payerValues(), 'missing')).rejects.toThrow('nebyl nalezen');
@@ -184,7 +212,10 @@ describe('students repository', () => {
     expect(student.name).toBe('Petr Svoboda');
     expect(student.note).toBe('Začátečník.');
     expect(student.payerId).toBeNull();
-    expect(student.archivedAt).toBeNull();
+    expect(student.status).toBe('regular');
+    expect(student.endedAt).toBeNull();
+    expect(student.email).toBe('');
+    expect(student.birthday).toBe('');
     expect(await db.students.count()).toBe(1);
     expect(await db.payers.count()).toBe(0);
   });
@@ -273,13 +304,74 @@ describe('students repository', () => {
     ).rejects.toThrow('Student nebyl nalezen');
   });
 
-  it('archives and restores students', async () => {
-    const { student } = await seed();
-    const archived = await setStudentArchived(student.id, true);
-    expect(archived.archivedAt).not.toBeNull();
-    const restored = await setStudentArchived(student.id, false);
-    expect(restored.archivedAt).toBeNull();
-    expect(restored.createdAt).toBe(student.createdAt);
+  it('saves optional profile fields and all student statuses', async () => {
+    const payer = await savePayer(payerValues());
+    const created = await saveStudent({
+      name: 'Anna Nováková',
+      note: '',
+      email: ' anna@example.cz ',
+      birthday: '2010-05-12',
+      status: 'irregular',
+      payer: { kind: 'existing', payerId: payer.id },
+    });
+    expect(created.email).toBe('anna@example.cz');
+    expect(created.birthday).toBe('2010-05-12');
+    expect(created.status).toBe('irregular');
+    expect(created.endedAt).toBeNull();
+
+    const paused = await saveStudent(
+      {
+        name: 'Anna Nováková',
+        note: '',
+        email: 'anna@example.cz',
+        birthday: '2010-05-12',
+        status: 'paused',
+        payer: { kind: 'none' },
+      },
+      created.id,
+    );
+    expect(paused.status).toBe('paused');
+    expect(paused.endedAt).toBeNull();
+
+    const ended = await setStudentStatus(created.id, 'ended');
+    expect(ended.status).toBe('ended');
+    expect(ended.endedAt).not.toBeNull();
+    const stored = await db.students.get(created.id);
+    expect(stored?.status).toBe('ended');
+
+    const regular = await setStudentStatus(created.id, 'regular');
+    expect(regular.status).toBe('regular');
+    expect(regular.endedAt).toBeNull();
+  });
+
+  it('keeps endedAt when saving an already ended student and sets it when ending via form', async () => {
+    const student = await saveStudent({
+      name: 'Anna',
+      note: '',
+      status: 'ended',
+      payer: { kind: 'none' },
+    });
+    expect(student.status).toBe('ended');
+    expect(student.endedAt).not.toBeNull();
+    const same = await saveStudent(
+      { name: 'Anna', note: 'Změna', status: 'ended', payer: { kind: 'none' } },
+      student.id,
+    );
+    expect(same.endedAt).toBe(student.endedAt);
+    const active = await saveStudent(
+      { name: 'Anna', note: 'Změna', status: 'regular', payer: { kind: 'none' } },
+      student.id,
+    );
+    expect(active.endedAt).toBeNull();
+  });
+
+  it('rejects invalid e-mail and future birthday', async () => {
+    await expect(
+      saveStudent({ name: 'Anna', note: '', email: 'bad', payer: { kind: 'none' } }),
+    ).rejects.toMatchObject({ issues: [expect.objectContaining({ path: 'email' })] });
+    await expect(
+      saveStudent({ name: 'Anna', note: '', birthday: '2999-01-01', payer: { kind: 'none' } }),
+    ).rejects.toMatchObject({ issues: [expect.objectContaining({ path: 'birthday' })] });
   });
 
   it('creates a payer from a student and links it as the default payer', async () => {
@@ -305,10 +397,23 @@ describe('lessons repository', () => {
   it('adds a lesson with normalized hours and the current timestamp', async () => {
     const { student } = await seed();
     const now = new Date('2026-12-30T15:30:00.000Z');
-    const lesson = await addLesson(student.id, '1,5', now);
+    const lesson = await addLesson(student.id, '1,5', { now });
     expect(lesson.studentId).toBe(student.id);
     expect(lesson.hours).toBe('1.5');
     expect(lesson.taughtAt).toBe('2026-12-30T15:30:00.000Z');
+    expect(lesson.note).toBe('');
+    expect(await db.lessons.count()).toBe(1);
+  });
+
+  it('saves a normalized optional note with the lesson', async () => {
+    const { student } = await seed();
+    const lesson = await addLesson(student.id, '1', { note: '  Probírali jsme   minulý čas. ' });
+    expect(lesson.note).toBe('Probírali jsme minulý čas.');
+    expect((await db.lessons.get(lesson.id))?.note).toBe('Probírali jsme minulý čas.');
+
+    await expect(addLesson(student.id, '1', { note: 'x'.repeat(201) })).rejects.toMatchObject({
+      issues: [expect.objectContaining({ path: 'note' })],
+    });
     expect(await db.lessons.count()).toBe(1);
   });
 
@@ -322,9 +427,16 @@ describe('lessons repository', () => {
     expect(await db.lessons.count()).toBe(0);
     await expect(addLesson('missing', '1')).rejects.toThrow('Student nebyl nalezen.');
 
-    await setStudentArchived(student.id, true);
-    await expect(addLesson(student.id, '1')).rejects.toThrow('Archivovanému studentovi nelze přidat lekci');
+    await setStudentStatus(student.id, 'ended');
+    await expect(addLesson(student.id, '1')).rejects.toThrow('Ukončenému studentovi nelze přidat lekci');
     expect(await db.lessons.count()).toBe(0);
+
+    for (const status of ['regular', 'irregular', 'paused'] as const) {
+      await setStudentStatus(student.id, status);
+      const lesson = await addLesson(student.id, '1');
+      expect(lesson.studentId).toBe(student.id);
+      await removeLesson(lesson.id);
+    }
   });
 
   it('removes a lesson and reports a missing one', async () => {
@@ -335,6 +447,58 @@ describe('lessons repository', () => {
     await expect(removeLesson(lesson.id)).rejects.toThrow(
       'Lekce nebyla nalezena. Možná byla mezitím odebrána.',
     );
+  });
+});
+
+describe('finance calculator repository', () => {
+  it('saves and updates calculator inputs for one month', async () => {
+    const first = await saveFinanceMonth(2026, 2, {
+      mandatoryPaymentsHaler: 150000,
+      personalExpensesHaler: 80000,
+    });
+    expect(first).toMatchObject({
+      id: '2026-02',
+      year: 2026,
+      month: 2,
+      mandatoryPaymentsHaler: 150000,
+      personalExpensesHaler: 80000,
+    });
+    expect(Number.isNaN(Date.parse(first.updatedAt))).toBe(false);
+
+    const updated = await saveFinanceMonth(2026, 2, {
+      mandatoryPaymentsHaler: 160000,
+      personalExpensesHaler: 0,
+    });
+    expect(updated.id).toBe('2026-02');
+    expect(await db.financeMonths.count()).toBe(1);
+    expect((await db.financeMonths.get('2026-02'))?.mandatoryPaymentsHaler).toBe(160000);
+
+    await saveFinanceMonth(2026, 3, {
+      mandatoryPaymentsHaler: 0,
+      personalExpensesHaler: 0,
+    });
+    expect(await db.financeMonths.count()).toBe(2);
+  });
+
+  it('rejects invalid months and amounts', async () => {
+    await expect(
+      saveFinanceMonth(2026, 13, { mandatoryPaymentsHaler: 0, personalExpensesHaler: 0 }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      saveFinanceMonth(2026, 2, { mandatoryPaymentsHaler: -1, personalExpensesHaler: 0 }),
+    ).rejects.toMatchObject({
+      issues: [expect.objectContaining({ path: 'mandatoryPayments' })],
+    });
+    await expect(
+      saveFinanceMonth(2026, 2, { mandatoryPaymentsHaler: 1.5, personalExpensesHaler: 0 }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      saveFinanceMonth(2026, 2, {
+        mandatoryPaymentsHaler: 0,
+        personalExpensesHaler: 100_000_000_000,
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(await db.financeMonths.count()).toBe(0);
   });
 });
 
@@ -486,7 +650,6 @@ describe('issuing invoices', () => {
         payerId: payer.id,
         issueDate: '2027-01-02',
         dueDate: '2027-01-09',
-        supplyDate: '2027-01-02',
       }),
     );
     expect(first.number).toBe('2027001');
@@ -521,7 +684,7 @@ describe('issuing invoices', () => {
     const { payer, student } = await seed();
     const draft = await saveDraftInvoice(null, validForm({ studentId: student.id, payerId: payer.id }));
     await setPayerArchived(payer.id, true);
-    await setStudentArchived(student.id, true);
+    await setStudentStatus(student.id, 'ended');
     const issued = await issueInvoice(draft.id, validForm({ studentId: student.id, payerId: payer.id }));
     expect(issued.buyer?.name).toBe('Jana Nováková');
     expect(issued.studentName).toBe('Anna Nováková');
@@ -573,6 +736,60 @@ describe('voiding and duplicating invoices', () => {
     expect(next.number).toBe('2026002');
   });
 
+  it('marks issued invoices as paid and back, and allows voiding a paid invoice', async () => {
+    const { payer, student } = await seed();
+    const form = validForm({ studentId: student.id, payerId: payer.id });
+    const issued = await issueInvoice(null, form);
+    expect(issued.paidAt).toBeNull();
+
+    const paid = await setInvoicePaid(issued.id, true, new Date('2027-01-05T10:00:00.000Z'));
+    expect(paid.status).toBe('paid');
+    expect(paid.paidAt).toBe('2027-01-05T10:00:00.000Z');
+    expect(paid.number).toBe(issued.number);
+    expect(paid.supplier).toEqual(issued.supplier);
+    expect((await setInvoicePaid(issued.id, true)).status).toBe('paid');
+
+    const back = await setInvoicePaid(issued.id, false);
+    expect(back.status).toBe('issued');
+    expect(back.paidAt).toBeNull();
+
+    await setInvoicePaid(issued.id, true);
+    const voided = await voidInvoice(issued.id, 'Vráceno');
+    expect(voided.status).toBe('voided');
+    expect(voided.number).toBe(issued.number);
+    expect(voided.paidAt).not.toBeNull();
+    expect(voided.voidReason).toBe('Vráceno');
+
+    const draft = await saveDraftInvoice(null, form);
+    await expect(setInvoicePaid(draft.id, true)).rejects.toThrow('pouze vystavenou fakturu');
+    await expect(setInvoicePaid('missing', true)).rejects.toThrow('Faktura nebyla nalezena.');
+    await expect(setInvoicePaid(voided.id, false)).rejects.toThrow('pouze u zaplacené faktury');
+  });
+
+  it('marks only issued invoices as paid in bulk', async () => {
+    const { payer, student } = await seed();
+    const form = validForm({ studentId: student.id, payerId: payer.id });
+    const first = await issueInvoice(null, form);
+    const second = await issueInvoice(null, form);
+    const third = await issueInvoice(null, form);
+    const voided = await voidInvoice(third.id, 'Storno');
+    const draft = await saveDraftInvoice(null, form);
+    const alreadyPaid = await setInvoicePaid(second.id, true);
+
+    const updated = await markInvoicesAsPaid(
+      [first.id, second.id, voided.id, draft.id, 'missing'],
+      new Date('2027-01-06T10:00:00.000Z'),
+    );
+    expect(updated).toHaveLength(1);
+    expect(updated[0].id).toBe(first.id);
+    expect(updated[0].status).toBe('paid');
+    expect(updated[0].paidAt).toBe('2027-01-06T10:00:00.000Z');
+    expect((await db.invoices.get(second.id))?.paidAt).toBe(alreadyPaid.paidAt);
+    expect((await db.invoices.get(third.id))?.status).toBe('voided');
+    expect((await db.invoices.get(draft.id))?.status).toBe('draft');
+    expect(await markInvoicesAsPaid([])).toEqual([]);
+  });
+
   it('duplicates an invoice into a fresh draft with reset dates, new line ids and no student snapshot', async () => {
     const { payer, student } = await seed();
     const issued = await issueInvoice(
@@ -582,7 +799,6 @@ describe('voiding and duplicating invoices', () => {
         payerId: payer.id,
         issueDate: '2026-12-01',
         dueDate: '2026-12-08',
-        supplyDate: '2026-11-30',
       }),
     );
     await saveSettings(validSettings({ defaultDueDays: 10 }));
@@ -607,12 +823,16 @@ describe('voiding and duplicating invoices', () => {
 });
 
 describe('backup and restore', () => {
-  it('exports all data as version 2, updates lastBackupAt and round-trips through restore', async () => {
+  it('exports all data as version 4, updates lastBackupAt and round-trips through restore', async () => {
     const { payer, student } = await seed();
     const secondPayer = await savePayer(payerValues({ name: 'Petr Svoboda', email: 'petr@example.cz' }));
     await saveStudent({ name: 'Pavel Svoboda', note: '', payer: { kind: 'existing', payerId: secondPayer.id } });
-    await addLesson(student.id, '1,5');
+    await addLesson(student.id, '1,5', { note: 'Minulý čas' });
     await addLesson(student.id, '1');
+    await saveFinanceMonth(2026, 12, {
+      mandatoryPaymentsHaler: 150000,
+      personalExpensesHaler: 80000,
+    });
     const first = await issueInvoice(null, validForm({ studentId: student.id, payerId: payer.id }));
     await voidInvoice(first.id, 'Test storna');
     await issueInvoice(null, validForm({ studentId: student.id, payerId: payer.id, paymentMethod: 'cash' }));
@@ -620,19 +840,27 @@ describe('backup and restore', () => {
 
     const backup = await createAndStoreBackup();
     expect(backup.format).toBe('adeli-faktura-backup');
-    expect(backup.version).toBe(2);
-    expect(backup.appVersion).toBe('2.0.0');
+    expect(backup.version).toBe(4);
+    expect(backup.appVersion).toBe('2.2.0');
     expect(backup.data.settings?.name).toBe('Mgr. Adéla Nováková');
     expect(backup.data.payers).toHaveLength(2);
     expect(backup.data.students).toHaveLength(2);
     expect(backup.data.lessons).toHaveLength(2);
+    expect(backup.data.lessons.find((lesson) => lesson.note)?.note).toBe('Minulý čas');
     expect(backup.data.invoices).toHaveLength(3);
+    expect(backup.data.financeMonths).toHaveLength(1);
+    expect(backup.data.financeMonths[0]).toMatchObject({
+      id: '2026-12',
+      mandatoryPaymentsHaler: 150000,
+      personalExpensesHaler: 80000,
+    });
     expect(backup.data.meta.lastBackupAt).toBe(backup.exportedAt);
     expect((await db.meta.get('lastBackupAt'))?.value).toBe(backup.exportedAt);
 
     const roundTripped = JSON.parse(JSON.stringify(backup));
     await clearDatabase();
     expect(await db.invoices.count()).toBe(0);
+    expect(await db.financeMonths.count()).toBe(0);
 
     const restored = await restoreBackup(roundTripped);
     expect(restored.exportedAt).toBe(backup.exportedAt);
@@ -640,6 +868,9 @@ describe('backup and restore', () => {
     expect(await db.students.count()).toBe(2);
     expect(await db.lessons.count()).toBe(2);
     expect(await db.invoices.count()).toBe(3);
+    expect(await db.financeMonths.count()).toBe(1);
+    expect((await db.financeMonths.get('2026-12'))?.mandatoryPaymentsHaler).toBe(150000);
+    expect((await db.lessons.toArray()).some((lesson) => lesson.note === 'Minulý čas')).toBe(true);
     expect((await db.settings.get('supplier'))?.nextNumber).toBe(3);
     expect((await db.meta.get('lastBackupAt'))?.value).toBe(backup.exportedAt);
 
@@ -657,11 +888,16 @@ describe('backup and restore', () => {
     const other = await saveStudent({ name: 'Cizí student', note: '', payer: { kind: 'none' } });
     await addLesson(other.id, '2');
     await savePayer(payerValues({ name: 'Jiný odběratel' }));
+    await saveFinanceMonth(2026, 5, {
+      mandatoryPaymentsHaler: 1000,
+      personalExpensesHaler: 2000,
+    });
 
     await restoreBackup(backup);
     expect(await db.payers.count()).toBe(1);
     expect(await db.students.count()).toBe(1);
     expect(await db.lessons.count()).toBe(0);
+    expect(await db.financeMonths.count()).toBe(0);
   });
 
   it('rejects invalid backups without touching existing data', async () => {

@@ -105,7 +105,7 @@ export async function completeOnboarding(page: Page): Promise<void> {
 /** Clicks an item in the sidebar navigation. */
 export async function navTo(
   page: Page,
-  label: 'Faktury' | 'Výuka' | 'Studenti' | 'Odběratelé' | 'Nastavení',
+  label: 'Faktury' | 'Finance' | 'Výuka' | 'Studenti' | 'Odběratelé' | 'Nastavení',
 ): Promise<void> {
   await page.locator('.sidebar .nav-link', { hasText: label }).click();
 }
@@ -194,6 +194,8 @@ export interface NewInvoiceOptions {
   /** Optional second invoice line (to exercise sums over all lines). */
   secondLine?: InvoiceLineInput;
   issueDate?: string;
+  /** Manual due date YYYY-MM-DD; must not be before the issue date. */
+  dueDate?: string;
   payment?: 'bank_transfer' | 'cash';
   note?: string;
   variableSymbol?: string;
@@ -211,6 +213,7 @@ export async function fillNewInvoice(page: Page, options: NewInvoiceOptions = {}
     line,
     secondLine,
     issueDate,
+    dueDate,
     payment = 'bank_transfer',
     note,
     variableSymbol,
@@ -232,6 +235,9 @@ export async function fillNewInvoice(page: Page, options: NewInvoiceOptions = {}
 
   if (issueDate) {
     await page.locator('#invoice-issue-date').fill(issueDate);
+  }
+  if (dueDate) {
+    await page.locator('#invoice-due-date').fill(dueDate);
   }
   if (payment === 'cash') {
     await page.locator('label.radio-card', { hasText: 'Bez QR platby a platebních údajů' }).click();

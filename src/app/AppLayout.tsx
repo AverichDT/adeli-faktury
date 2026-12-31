@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   BookOpenCheck,
-  CloudOff,
+  Cloud,
   FileText,
   GraduationCap,
   Menu,
   Receipt,
   Settings,
   UsersRound,
+  Wallet,
   X,
 } from 'lucide-react';
 import { APP_VERSION } from '../domain/constants';
@@ -16,6 +17,7 @@ import { ToastProvider } from '../components/Toast';
 
 const NAV_ITEMS = [
   { to: '/faktury', label: 'Faktury', icon: FileText },
+  { to: '/finance', label: 'Finance', icon: Wallet },
   { to: '/vyuka', label: 'Výuka', icon: BookOpenCheck },
   { to: '/studenti', label: 'Studenti', icon: GraduationCap },
   { to: '/odberatele', label: 'Odběratelé', icon: UsersRound },
@@ -85,8 +87,8 @@ export function AppLayout() {
 
         <div className="sidebar-foot">
           <p className="sidebar-note">
-            <CloudOff size={15} aria-hidden="true" />
-            <span>Data zůstávají jen v tomto prohlížeči. Nikam se neodesílají.</span>
+            <Cloud size={15} aria-hidden="true" />
+            <span>Data jsou uložená jen v tomto prohlížeči. Odesílání e-mailů vyžaduje internet.</span>
           </p>
           <p className="sidebar-version">Verze {APP_VERSION}</p>
         </div>

@@ -42,7 +42,14 @@ function QuickAddInner({ onClose, onCreated }: Omit<QuickAddStudentDialogProps, 
     }
     setSaving(true);
     try {
-      const saved = await saveStudent({ name, note, payer: { kind: 'none' } });
+      const saved = await saveStudent({
+        name,
+        note,
+        email: '',
+        birthday: '',
+        status: 'regular',
+        payer: { kind: 'none' },
+      });
       notify(`Student ${saved.name} byl přidán a vybrán do faktury.`);
       onCreated(saved);
     } catch (error) {

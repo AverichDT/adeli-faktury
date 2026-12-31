@@ -2,7 +2,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { formatDateCs } from '../domain/dates';
-import { NON_VAT_NOTE } from '../domain/constants';
+import { INVOICE_FOOTER_NOTE } from '../domain/constants';
 import { studentNameForInvoice } from '../domain/invoice';
 import {
   calculateLineAmountHaler,
@@ -42,10 +42,8 @@ export interface InvoicePagePlan {
 }
 
 export function estimateLineRowHeight(line: InvoiceLine): number {
-  const descriptionLines = Math.max(1, Math.ceil(line.description.trim().length / 42));
-  const unitLines = Math.max(1, Math.ceil(line.unit.trim().length / 9));
-  const visualLines = Math.max(descriptionLines, unitLines, 1);
-  return Math.max(23, 11 + visualLines * 13.2);
+  const descriptionLines = Math.max(1, Math.ceil(line.description.trim().length / 48));
+  return Math.max(23, 11 + descriptionLines * 13.2);
 }
 
 function countNoteLines(note: string): number {
@@ -189,7 +187,6 @@ function TableHeader() {
     <View style={styles.tableHeader}>
       <T style={[styles.th, styles.colDescription]}>Popis</T>
       <T style={[styles.th, styles.colQuantity, styles.alignRight]}>Množství</T>
-      <T style={[styles.th, styles.colUnit]}>Jednotka</T>
       <T style={[styles.th, styles.colPrice, styles.alignRight]}>Cena za jednotku</T>
       <T style={[styles.th, styles.colAmount, styles.alignRight]}>Částka</T>
     </View>
@@ -202,7 +199,6 @@ function LineRow({ line, striped }: { line: InvoiceLine; striped: boolean }) {
     <View style={striped ? [styles.lineRow, styles.lineRowStriped] : styles.lineRow}>
       <T style={[styles.td, styles.colDescription]}>{line.description}</T>
       <T style={[styles.td, styles.colQuantity, styles.alignRight]}>{formatQuantityCs(line.quantity)}</T>
-      <T style={[styles.td, styles.colUnit]}>{line.unit}</T>
       <T style={[styles.td, styles.colPrice, styles.alignRight]}>{formatPriceCs(line.unitPrice)}</T>
       <T style={[styles.td, styles.colAmount, styles.alignRight, styles.amountCell]}>
         {amount == null ? '—' : formatAmountNumber(amount)}
@@ -248,6 +244,7 @@ function PaymentBlock({ invoice, qrDataUrl }: { invoice: InvoicePdfInput; qrData
         {invoice.status === 'voided' ? (
           <T style={styles.paymentVoid}>U stornované faktury neprovádějte úhradu.</T>
         ) : null}
+        {invoice.status === 'paid' ? <T style={styles.paymentPaid}>Faktura je zaplacena.</T> : null}
       </View>
       {showQr ? (
         <View style={styles.qrBox}>
@@ -269,9 +266,11 @@ function SummaryBlock({ invoice, qrDataUrl }: { invoice: InvoicePdfInput; qrData
     <View style={styles.summary} wrap={false}>
       <View style={styles.totalRow}>
         <View>
-          <T style={styles.totalLabel}>Celkem k úhradě</T>
+          <T style={styles.totalLabel}>{invoice.status === 'paid' ? 'Celkem zaplaceno' : 'Celkem k úhradě'}</T>
           {invoice.status === 'voided' ? (
             <T style={styles.totalVoided}>Faktura je stornovaná a neplatná.</T>
+          ) : invoice.status === 'paid' ? (
+            <T style={styles.totalPaid}>Faktura je zaplacena.</T>
           ) : (
             <T style={styles.totalHint}>Splatnost dne {formatDateCs(invoice.dueDate)}</T>
           )}
@@ -311,14 +310,11 @@ function Watermark({ invoice }: { invoice: InvoicePdfInput }) {
   return null;
 }
 
-function InvoiceFooter() {
+function InvoiceFooter({ supplierName }: { supplierName: string }) {
   return (
     <View style={styles.footer} fixed>
-      <Text style={styles.footerText}>{NON_VAT_NOTE}</Text>
-      <Text
-        style={styles.footerText}
-        render={({ pageNumber, totalPages }) => `Strana ${pageNumber} z ${totalPages}`}
-      />
+      <Text style={styles.footerText}>{INVOICE_FOOTER_NOTE}</Text>
+      <Text style={[styles.footerText, styles.footerRight]}>Vystavil: {supplierName}</Text>
     </View>
   );
 }
@@ -348,6 +344,7 @@ function InvoiceHeader({ invoice }: { invoice: InvoicePdfInput }) {
           )}
           {invoice.status === 'voided' ? <T style={styles.voidBadge}>STORNOVÁNO</T> : null}
           {invoice.status === 'draft' ? <T style={styles.draftBadge}>KONCEPT</T> : null}
+          {invoice.status === 'paid' ? <T style={styles.paidBadge}>ZAPLACENO</T> : null}
         </View>
       </View>
       <View style={styles.rule}>
@@ -383,7 +380,6 @@ function InvoiceHeader({ invoice }: { invoice: InvoicePdfInput }) {
       <View style={styles.metaStrip}>
         <MetaCell label="Datum vystavení" value={formatDateCs(invoice.issueDate)} />
         <MetaCell label="Datum splatnosti" value={formatDateCs(invoice.dueDate)} />
-        <MetaCell label="Datum uskutečnění plnění" value={formatDateCs(invoice.supplyDate)} />
         <MetaCell label="Forma úhrady" value={paymentMethodLabel(invoice)} last />
       </View>
     </>
@@ -438,7 +434,7 @@ export function InvoiceDocument({ invoice, qrDataUrl = null }: InvoiceDocumentPr
             <LineRow key={line.id || `${pageIndex}-${lineIndex}`} line={line} striped={lineIndex % 2 === 1} />
           ))}
           {page.showSummary ? <SummaryBlock invoice={invoice} qrDataUrl={qrDataUrl} /> : null}
-          <InvoiceFooter />
+          <InvoiceFooter supplierName={invoice.supplier.name} />
         </Page>
       ))}
     </Document>
@@ -449,11 +445,10 @@ export function InvoiceDocument({ invoice, qrDataUrl = null }: InvoiceDocumentPr
 /* Styles                                                              */
 /* ------------------------------------------------------------------ */
 
-const COL_QTY = 48;
-const COL_UNIT = 62;
-const COL_PRICE = 82;
-const COL_AMOUNT = 86;
-const COL_DESC = CONTENT_WIDTH - COL_QTY - COL_UNIT - COL_PRICE - COL_AMOUNT;
+const COL_QTY = 52;
+const COL_PRICE = 88;
+const COL_AMOUNT = 92;
+const COL_DESC = CONTENT_WIDTH - COL_QTY - COL_PRICE - COL_AMOUNT;
 
 const styles = StyleSheet.create({
   page: {
@@ -483,7 +478,7 @@ const styles = StyleSheet.create({
     fontFamily: PDF_FONT_FAMILY,
     fontWeight: 700,
     fontSize: 82,
-    color: PDF_COLORS.green,
+    color: PDF_COLORS.primary,
     opacity: 0.09,
   },
   watermarkVoided: {
@@ -521,7 +516,7 @@ const styles = StyleSheet.create({
   brandName: {
     fontSize: 17,
     fontWeight: 700,
-    color: PDF_COLORS.green,
+    color: PDF_COLORS.primary,
     lineHeight: 1.25,
   },
   brandNameSmall: {
@@ -537,7 +532,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 27,
     fontWeight: 700,
-    color: PDF_COLORS.green,
+    color: PDF_COLORS.primary,
     lineHeight: 1.05,
   },
   invoiceNumberLabel: {
@@ -574,9 +569,20 @@ const styles = StyleSheet.create({
     marginTop: 5,
     fontSize: 7.2,
     fontWeight: 700,
-    color: PDF_COLORS.green,
+    color: PDF_COLORS.primary,
     borderWidth: 0.8,
-    borderColor: PDF_COLORS.green,
+    borderColor: PDF_COLORS.primary,
+    borderRadius: 2,
+    paddingVertical: 2,
+    paddingHorizontal: 5,
+  },
+  paidBadge: {
+    marginTop: 5,
+    fontSize: 7.2,
+    fontWeight: 700,
+    color: PDF_COLORS.primary,
+    borderWidth: 0.8,
+    borderColor: PDF_COLORS.primary,
     borderRadius: 2,
     paddingVertical: 2,
     paddingHorizontal: 5,
@@ -590,7 +596,7 @@ const styles = StyleSheet.create({
   },
   ruleGreen: {
     flexGrow: 1,
-    backgroundColor: PDF_COLORS.green,
+    backgroundColor: PDF_COLORS.primary,
     borderTopLeftRadius: 2,
     borderBottomLeftRadius: 2,
   },
@@ -623,7 +629,7 @@ const styles = StyleSheet.create({
     fontSize: 6.9,
     fontWeight: 700,
     textTransform: 'uppercase',
-    color: PDF_COLORS.green,
+    color: PDF_COLORS.primary,
     marginBottom: 3.5,
     lineHeight: 1.2,
   },
@@ -637,7 +643,7 @@ const styles = StyleSheet.create({
   partyStudent: {
     fontSize: 8.7,
     fontWeight: 600,
-    color: PDF_COLORS.green,
+    color: PDF_COLORS.primary,
     lineHeight: 1.4,
     marginBottom: 1,
   },
@@ -687,7 +693,7 @@ const styles = StyleSheet.create({
   tableHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: PDF_COLORS.green,
+    backgroundColor: PDF_COLORS.primary,
     paddingVertical: 6.5,
     paddingHorizontal: 8,
     borderTopLeftRadius: 5,
@@ -710,7 +716,7 @@ const styles = StyleSheet.create({
     borderBottomColor: PDF_COLORS.line,
   },
   lineRowStriped: {
-    backgroundColor: '#faf8f3',
+    backgroundColor: PDF_COLORS.primarySoft,
   },
   td: {
     fontSize: 9.1,
@@ -722,7 +728,6 @@ const styles = StyleSheet.create({
   },
   colDescription: { width: COL_DESC, paddingRight: 8 },
   colQuantity: { width: COL_QTY },
-  colUnit: { width: COL_UNIT, paddingLeft: 8 },
   colPrice: { width: COL_PRICE },
   colAmount: { width: COL_AMOUNT },
 
@@ -754,10 +759,16 @@ const styles = StyleSheet.create({
     fontWeight: 600,
     marginTop: 2,
   },
+  totalPaid: {
+    fontSize: 7.6,
+    color: PDF_COLORS.primary,
+    fontWeight: 600,
+    marginTop: 2,
+  },
   totalValue: {
     fontSize: 19,
     fontWeight: 700,
-    color: PDF_COLORS.green,
+    color: PDF_COLORS.primary,
     lineHeight: 1.15,
   },
   voidNotice: {
@@ -793,7 +804,7 @@ const styles = StyleSheet.create({
     fontSize: 7.4,
     fontWeight: 700,
     textTransform: 'uppercase',
-    color: PDF_COLORS.green,
+    color: PDF_COLORS.primary,
     marginBottom: 6,
   },
   paymentRow: {
@@ -818,6 +829,13 @@ const styles = StyleSheet.create({
     fontSize: 7.8,
     fontWeight: 600,
     color: PDF_COLORS.danger,
+    marginTop: 4,
+    lineHeight: 1.3,
+  },
+  paymentPaid: {
+    fontSize: 7.8,
+    fontWeight: 600,
+    color: PDF_COLORS.primary,
     marginTop: 4,
     lineHeight: 1.3,
   },
@@ -890,7 +908,7 @@ const styles = StyleSheet.create({
   continuationLabel: {
     fontSize: 8,
     fontWeight: 700,
-    color: PDF_COLORS.green,
+    color: PDF_COLORS.primary,
     marginRight: 6,
   },
   continuationNumber: {
@@ -924,6 +942,11 @@ const styles = StyleSheet.create({
     fontWeight: 400,
     fontSize: 7.3,
     color: PDF_COLORS.muted,
+  },
+  footerRight: {
+    textAlign: 'right',
+    flexShrink: 1,
+    paddingLeft: 12,
   },
 });
 

@@ -1,8 +1,8 @@
 import type { SupplierSettings } from './types';
 
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.2.0';
 export const BACKUP_FORMAT = 'adeli-faktura-backup' as const;
-export const BACKUP_VERSION = 2 as const;
+export const BACKUP_VERSION = 4 as const;
 
 export const DEFAULT_DUE_DAYS = 7;
 export const DEFAULT_UNIT = 'hodina';
@@ -11,7 +11,7 @@ export const DEFAULT_NUMBER_PATTERN = '{ROK}{PORADI}';
 export const DEFAULT_NUMBER_PADDING = 3;
 
 export const CURRENCY_CODE = 'CZK';
-export const NON_VAT_NOTE = 'Dodavatel není plátcem DPH.';
+export const INVOICE_FOOTER_NOTE = 'Fyzická osoba zapsaná v živnostenském rejstříku. Neplátce DPH.';
 
 export const LIMITS = {
   quantityDecimals: 3,
@@ -29,6 +29,8 @@ export const LIMITS = {
   maxStudentNote: 1000,
   lessonHoursDecimals: 3,
   maxLessonHours: 8,
+  maxLessonNote: 200,
+  maxFinanceAmountHaler: 99_999_999_999,
 } as const;
 
 export function createDefaultSupplierSettings(now = new Date()): SupplierSettings {

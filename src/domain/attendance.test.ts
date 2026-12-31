@@ -7,9 +7,11 @@ import {
   formatHours,
   invoicedHoursForStudent,
   normalizeLessonHours,
+  normalizeLessonNote,
   parseLessonHours,
   taughtHoursForStudent,
   validateLessonHours,
+  validateLessonNote,
 } from './attendance';
 import type { Invoice, InvoiceStatus, InvoiceLine, Lesson } from './types';
 
@@ -34,7 +36,6 @@ function invoice(
     buyer: null,
     issueDate: '',
     dueDate: '',
-    supplyDate: '',
     dueDateIsManual: false,
     paymentMethod: 'bank_transfer',
     variableSymbol: '',
@@ -44,13 +45,14 @@ function invoice(
     createdAt: '',
     updatedAt: '',
     issuedAt: null,
+    paidAt: null,
     voidedAt: null,
     voidReason: '',
   };
 }
 
 function lesson(id: string, studentId: string, hours: string, taughtAt = '2026-12-01T10:00:00.000Z'): Lesson {
-  return { id, studentId, hours, taughtAt };
+  return { id, studentId, hours, taughtAt, note: '' };
 }
 
 describe('lesson hours parsing and validation', () => {
@@ -87,6 +89,14 @@ describe('lesson hours parsing and validation', () => {
     expect(normalizeLessonHours('1,5')).toBe('1.5');
     expect(normalizeLessonHours(' 2,50 ')).toBe('2.5');
     expect(normalizeLessonHours('2.25')).toBe('2.25');
+  });
+
+  it('normalizes and validates the optional short lesson note', () => {
+    expect(normalizeLessonNote('  Probírali jsme   minulý čas.  ')).toBe('Probírali jsme minulý čas.');
+    expect(normalizeLessonNote(undefined)).toBe('');
+    expect(validateLessonNote('')).toBeNull();
+    expect(validateLessonNote('x'.repeat(200))).toBeNull();
+    expect(validateLessonNote('x'.repeat(201))).toContain('nejvýše 200 znaků');
   });
 
   it('formats hours in Czech with a non-breaking space', () => {
@@ -152,6 +162,14 @@ describe('attendance calculation', () => {
     const attendance = computeStudentAttendance('anna', invoices, lessons);
     expect(attendance.remaining.toString()).toBe('-1.5');
     expect(balanceTone(attendance.remaining)).toBe('negative');
+  });
+
+  it('counts paid invoices the same way as issued ones', () => {
+    const paid = invoice('inv-1', 'anna', 'paid', [line('4')]);
+    const lessons = [lesson('l1', 'anna', '1.5')];
+    const attendance = computeStudentAttendance('anna', [paid], lessons);
+    expect(attendance.invoiced.toString()).toBe('4');
+    expect(attendance.remaining.toString()).toBe('2.5');
   });
 
   it('voiding an invoice or removing a lesson changes the derived balance', () => {

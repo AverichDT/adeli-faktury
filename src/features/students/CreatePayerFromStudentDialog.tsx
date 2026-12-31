@@ -131,6 +131,7 @@ function CreatePayerInner({
           onChange={handleChange}
           idPrefix="create-payer"
           hideNote
+          hideInvoiceDefaults
         />
       </form>
     </Modal>

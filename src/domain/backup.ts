@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import { validateLessonHours } from './attendance';
+import { validateLessonHours, validateLessonNote } from './attendance';
 import { BACKUP_FORMAT, BACKUP_VERSION, LIMITS } from './constants';
 import { isIsoDate } from './dates';
+import { isValidFinanceMonthRow } from './finance';
 import { calculateTotalHaler, countDecimalPlaces, parseDecimal } from './money';
 import { validateVariableSymbol } from './numbering';
-import type { BackupFile, Invoice, SupplierSettings } from './types';
+import type { BackupFile, Invoice, StudentStatus, SupplierSettings } from './types';
 import { validatePayer, validateStudent, validateSupplierSettings } from './validation';
 
 const partySchema = z.object({
@@ -37,7 +38,7 @@ const supplierSettingsSchema = supplierSnapshotSchema.extend({
   updatedAt: z.string(),
 });
 
-const payerSchema = partySchema.extend({
+const payerBaseSchema = partySchema.extend({
   id: z.string().min(1),
   note: z.string(),
   createdAt: z.string(),
@@ -45,7 +46,27 @@ const payerSchema = partySchema.extend({
   archivedAt: z.string().nullable(),
 });
 
-const studentSchema = z.object({
+const payerV3Schema = payerBaseSchema.extend({
+  defaultLineDescription: z.string(),
+  defaultLineUnitPrice: z.string(),
+});
+
+const payerV2Schema = payerBaseSchema;
+
+const studentV3Schema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  note: z.string(),
+  email: z.string(),
+  birthday: z.string(),
+  status: z.enum(['regular', 'irregular', 'paused', 'ended']),
+  endedAt: z.string().nullable(),
+  payerId: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+const studentV2Schema = z.object({
   id: z.string().min(1),
   name: z.string(),
   note: z.string(),
@@ -55,11 +76,24 @@ const studentSchema = z.object({
   archivedAt: z.string().nullable(),
 });
 
-const lessonSchema = z.object({
+const lessonV3Schema = z.object({
   id: z.string().min(1),
   studentId: z.string().min(1),
   taughtAt: z.string(),
   hours: z.string(),
+});
+
+const lessonSchema = lessonV3Schema.extend({
+  note: z.string().max(LIMITS.maxLessonNote),
+});
+
+const financeMonthSchema = z.object({
+  id: z.string().min(1),
+  year: z.number().int().min(1).max(9999),
+  month: z.number().int().min(1).max(12),
+  mandatoryPaymentsHaler: z.number().int().min(0).max(LIMITS.maxFinanceAmountHaler),
+  personalExpensesHaler: z.number().int().min(0).max(LIMITS.maxFinanceAmountHaler),
+  updatedAt: z.string(),
 });
 
 const invoiceLineSchema = z.object({
@@ -70,9 +104,8 @@ const invoiceLineSchema = z.object({
   unitPrice: z.string(),
 });
 
-const invoiceSchema = z.object({
+const invoiceBaseSchema = z.object({
   id: z.string().min(1),
-  status: z.enum(['draft', 'issued', 'voided']),
   number: z.string().nullable(),
   payerId: z.string().nullable(),
   studentId: z.string().nullable(),
@@ -81,7 +114,6 @@ const invoiceSchema = z.object({
   buyer: partySchema.nullable(),
   issueDate: z.string(),
   dueDate: z.string(),
-  supplyDate: z.string(),
   dueDateIsManual: z.boolean(),
   paymentMethod: z.enum(['bank_transfer', 'cash']),
   variableSymbol: z.string(),
@@ -95,22 +127,128 @@ const invoiceSchema = z.object({
   voidReason: z.string(),
 });
 
-export const backupSchema = z.object({
+const invoiceV3Schema = invoiceBaseSchema.extend({
+  status: z.enum(['draft', 'issued', 'paid', 'voided']),
+  paidAt: z.string().nullable(),
+});
+
+const invoiceV2Schema = invoiceBaseSchema.extend({
+  status: z.enum(['draft', 'issued', 'voided']),
+  supplyDate: z.string(),
+});
+
+const backupV4Schema = z.object({
   format: z.literal(BACKUP_FORMAT),
   version: z.literal(BACKUP_VERSION),
   exportedAt: z.string(),
   appVersion: z.string(),
   data: z.object({
     settings: supplierSettingsSchema.nullable(),
-    payers: z.array(payerSchema),
-    students: z.array(studentSchema),
+    payers: z.array(payerV3Schema),
+    students: z.array(studentV3Schema),
     lessons: z.array(lessonSchema),
-    invoices: z.array(invoiceSchema),
+    invoices: z.array(invoiceV3Schema),
+    financeMonths: z.array(financeMonthSchema),
     meta: z.object({
       lastBackupAt: z.string().nullable(),
     }),
   }),
 });
+
+const backupV3Schema = z.object({
+  format: z.literal(BACKUP_FORMAT),
+  version: z.literal(3),
+  exportedAt: z.string(),
+  appVersion: z.string(),
+  data: z.object({
+    settings: supplierSettingsSchema.nullable(),
+    payers: z.array(payerV3Schema),
+    students: z.array(studentV3Schema),
+    lessons: z.array(lessonV3Schema),
+    invoices: z.array(invoiceV3Schema),
+    meta: z.object({
+      lastBackupAt: z.string().nullable(),
+    }),
+  }),
+});
+
+const backupV2Schema = z.object({
+  format: z.literal(BACKUP_FORMAT),
+  version: z.literal(2),
+  exportedAt: z.string(),
+  appVersion: z.string(),
+  data: z.object({
+    settings: supplierSettingsSchema.nullable(),
+    payers: z.array(payerV2Schema),
+    students: z.array(studentV2Schema),
+    lessons: z.array(lessonV3Schema),
+    invoices: z.array(invoiceV2Schema),
+    meta: z.object({
+      lastBackupAt: z.string().nullable(),
+    }),
+  }),
+});
+
+type BackupV2 = z.infer<typeof backupV2Schema>;
+type BackupV3 = z.infer<typeof backupV3Schema>;
+
+function migrateBackupV3(raw: BackupV3): BackupFile {
+  return {
+    format: raw.format,
+    version: BACKUP_VERSION,
+    exportedAt: raw.exportedAt,
+    appVersion: raw.appVersion,
+    data: {
+      settings: raw.data.settings,
+      payers: raw.data.payers,
+      students: raw.data.students,
+      lessons: raw.data.lessons.map((lesson) => ({ ...lesson, note: '' })),
+      invoices: raw.data.invoices,
+      financeMonths: [],
+      meta: raw.data.meta,
+    },
+  };
+}
+
+function migrateBackupV2(raw: BackupV2): BackupFile {
+  return {
+    format: raw.format,
+    version: BACKUP_VERSION,
+    exportedAt: raw.exportedAt,
+    appVersion: raw.appVersion,
+    data: {
+      settings: raw.data.settings,
+      payers: raw.data.payers.map((payer) => ({
+        ...payer,
+        defaultLineDescription: '',
+        defaultLineUnitPrice: '',
+      })),
+      students: raw.data.students.map((student) => ({
+        id: student.id,
+        name: student.name,
+        note: student.note,
+        email: '',
+        birthday: '',
+        status: (student.archivedAt !== null ? 'ended' : 'regular') as StudentStatus,
+        endedAt: student.archivedAt,
+        payerId: student.payerId,
+        createdAt: student.createdAt,
+        updatedAt: student.updatedAt,
+      })),
+      lessons: raw.data.lessons.map((lesson) => ({ ...lesson, note: '' })),
+      invoices: raw.data.invoices.map((invoice) => {
+        const withoutSupplyDate: Partial<typeof invoice> = { ...invoice };
+        delete withoutSupplyDate.supplyDate;
+        return {
+          ...(withoutSupplyDate as Omit<typeof invoice, 'supplyDate'>),
+          paidAt: null,
+        };
+      }),
+      financeMonths: [],
+      meta: raw.data.meta,
+    },
+  };
+}
 
 export type BackupParseResult =
   | { ok: true; backup: BackupFile }
@@ -169,13 +307,19 @@ function validateIssuedInvoiceForBackup(invoice: Invoice, refs: BackupReferences
     }
   }
 
-  if (!isIsoDate(invoice.issueDate) || !isIsoDate(invoice.dueDate) || !isIsoDate(invoice.supplyDate)) {
+  if (!isIsoDate(invoice.issueDate) || !isIsoDate(invoice.dueDate)) {
     problems.push(`${label}: neplatné datum.`);
   } else if (invoice.dueDate < invoice.issueDate) {
     problems.push(`${label}: datum splatnosti je před datem vystavení.`);
   }
   if (validateVariableSymbol(invoice.variableSymbol)) {
     problems.push(`${label}: neplatný variabilní symbol.`);
+  }
+  if (invoice.status === 'paid' && !invoice.paidAt) {
+    problems.push(`${label}: chybí datum zaplacení (paidAt).`);
+  }
+  if (invoice.paidAt !== null && !isValidTimestamp(invoice.paidAt)) {
+    problems.push(`${label}: neplatné datum zaplacení.`);
   }
   if (invoice.voidedAt !== null && !isIsoDate(invoice.voidedAt.slice(0, 10))) {
     problems.push(`${label}: neplatné datum stornování.`);
@@ -250,8 +394,11 @@ export function validateBackupSemantics(backup: BackupFile): string[] {
     if (student.payerId !== null && !payerIds.has(student.payerId)) {
       errors.push(`Student ${student.name || student.id}: výchozí odběratel neexistuje.`);
     }
-    if (student.archivedAt !== null && !isValidTimestamp(student.archivedAt)) {
-      errors.push(`Student ${student.name || student.id}: neplatné datum archivace.`);
+    if (student.endedAt !== null && !isValidTimestamp(student.endedAt)) {
+      errors.push(`Student ${student.name || student.id}: neplatné datum ukončení.`);
+    }
+    if (student.status === 'ended' && student.endedAt === null) {
+      errors.push(`Student ${student.name || student.id}: ukončený student musí mít datum ukončení.`);
     }
   }
 
@@ -267,6 +414,22 @@ export function validateBackupSemantics(backup: BackupFile): string[] {
     }
     const hoursError = validateLessonHours(lesson.hours);
     if (hoursError) errors.push(`Lekce ${lesson.id}: ${hoursError}`);
+    const noteError = validateLessonNote(lesson.note);
+    if (noteError) errors.push(`Lekce ${lesson.id}: ${noteError}`);
+  }
+
+  const financeMonthIds = new Set<string>();
+  for (const row of backup.data.financeMonths) {
+    if (financeMonthIds.has(row.id)) {
+      errors.push(`Duplicitní měsíc kalkulačky: ${row.id}.`);
+    }
+    financeMonthIds.add(row.id);
+    if (!isValidFinanceMonthRow(row)) {
+      errors.push(`Kalkulace ${row.id}: neplatný rok, měsíc nebo identifikátor.`);
+    }
+    if (!isValidTimestamp(row.updatedAt)) {
+      errors.push(`Kalkulace ${row.id}: neplatné datum uložení.`);
+    }
   }
 
   const refs: BackupReferences = { payerIds, studentIds };
@@ -291,6 +454,7 @@ export function validateBackupSemantics(backup: BackupFile): string[] {
     if (invoice.status === 'draft') {
       if (invoice.number !== null) errors.push(`Koncept ${invoice.id} nesmí mít přidělené číslo.`);
       if (invoice.studentName !== null) errors.push(`Koncept ${invoice.id} nesmí mít uložené jméno studenta.`);
+      if (invoice.paidAt !== null) errors.push(`Koncept ${invoice.id} nesmí mít datum zaplacení.`);
       continue;
     }
     errors.push(...validateIssuedInvoiceForBackup(invoice, refs));
@@ -299,17 +463,33 @@ export function validateBackupSemantics(backup: BackupFile): string[] {
   return errors;
 }
 
+function formatSchemaIssues(error: z.ZodError): string[] {
+  return error.issues.slice(0, 12).map((issue) => {
+    const path = issue.path.length ? issue.path.join('.') : 'soubor';
+    return `${path}: ${issue.message}`;
+  });
+}
+
 /** Validates structure and semantics of an untrusted parsed JSON value. */
 export function parseBackupFile(input: unknown): BackupParseResult {
-  const parsed = backupSchema.safeParse(input);
-  if (!parsed.success) {
-    const errors = parsed.error.issues.slice(0, 12).map((issue) => {
-      const path = issue.path.length ? issue.path.join('.') : 'soubor';
-      return `${path}: ${issue.message}`;
-    });
-    return { ok: false, errors };
+  let backup: BackupFile;
+
+  const version =
+    typeof input === 'object' && input !== null ? (input as { version?: unknown }).version : undefined;
+  if (version === 2) {
+    const parsed = backupV2Schema.safeParse(input);
+    if (!parsed.success) return { ok: false, errors: formatSchemaIssues(parsed.error) };
+    backup = migrateBackupV2(parsed.data);
+  } else if (version === 3) {
+    const parsed = backupV3Schema.safeParse(input);
+    if (!parsed.success) return { ok: false, errors: formatSchemaIssues(parsed.error) };
+    backup = migrateBackupV3(parsed.data);
+  } else {
+    const parsed = backupV4Schema.safeParse(input);
+    if (!parsed.success) return { ok: false, errors: formatSchemaIssues(parsed.error) };
+    backup = parsed.data;
   }
-  const backup = parsed.data as BackupFile;
+
   const semanticErrors = validateBackupSemantics(backup);
   if (semanticErrors.length > 0) {
     return { ok: false, errors: semanticErrors.slice(0, 12) };
