@@ -101,6 +101,29 @@ export class FakturyDatabase extends Dexie {
             if (typeof lesson.note !== 'string') lesson.note = '';
           });
       });
+
+    // Version 5 (app 2.3.0): invoice e-mail delivery metadata.
+    this.version(5)
+      .stores({
+        settings: 'id',
+        payers: 'id, name, archivedAt, updatedAt',
+        students: 'id, name, payerId, status, updatedAt',
+        invoices: 'id, status, &number, payerId, studentId, issueDate, createdAt, updatedAt',
+        lessons: 'id, studentId, taughtAt',
+        financeMonths: 'id, year',
+        meta: 'key',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('invoices')
+          .toCollection()
+          .modify((invoice: Record<string, unknown>) => {
+            if (typeof invoice.sentAt !== 'string' && invoice.sentAt !== null) invoice.sentAt = null;
+            if (typeof invoice.reminderSentAt !== 'string' && invoice.reminderSentAt !== null) {
+              invoice.reminderSentAt = null;
+            }
+          });
+      });
   }
 }
 

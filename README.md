@@ -10,7 +10,7 @@ Aplikace je určená pro **neplátce DPH**: v patičce faktury je vždy uvedeno 
 
 - **Nastavení dodavatele** – jméno, adresa, nepovinné IČO/DIČ, e-mail, telefon, číslo účtu a IBAN, výchozí splatnost, výchozí jednotka, číslování faktur a volitelné logo.
 - **Odběratelé** – kdo faktury hradí (rodiče, firmy i studenti, kteří platí sami). Seznam s vyhledáváním, přidání, úprava, archivace a obnovení, historie faktur a přehled studentů, které odběratel hradí. Archivovaný odběratel se nenabízí u nové faktury ani u nového studenta, jeho údaje a historie zůstávají zachované. U odběratele lze nastavit **výchozí popis řádku faktury** a **výchozí cenu za jednotku**, které se předvyplní do první položky nové faktury pro tohoto odběratele (ručně upravený řádek se nepřepisuje).
-- **Studenti** – komu probíhá výuka. U každého studenta lze vybrat výchozího odběratele, nebo ho rovnou vytvořit (student hradí sám – jméno se převezme ze studenta, nebo hradí jiná osoba). Dále má nepovinný **e-mail** (např. pro přístup ke Google Disku učitele) a **datum narození**. Stav studenta je *Pravidelný*, *Nepravidelný*, *Pauza* nebo *Ukončeno*; všechny stavy kromě *Ukončeno* se považují za aktivní. Seznam má záložky Aktivní / Ukončené, odznaky stavu a hledání, které filtruje i podle názvu stavu. Ukončený student se nezobrazuje v přehledu Výuka ani v nabídce u nových faktur; jeho zůstatek, lekce a historie zůstávají. V historii faktur studenta se zobrazuje **Vystaveno celkem** – součet všech jeho vystavených a zaplacených faktur bez konceptů a stornovaných.
+- **Studenti** – komu probíhá výuka. U každého studenta lze vybrat výchozího odběratele, nebo ho rovnou vytvořit (student hradí sám – jméno se převezme ze studenta, nebo hradí jiná osoba). Dále má nepovinný **e-mail** (např. pro přístup ke Google Disku učitele) a **datum narození**. Stav studenta je *Pravidelný*, *Nepravidelný*, *Pauza* nebo *Ukončeno*; všechny stavy kromě *Ukončeno* se považují za aktivní. Stav lze změnit přímo výběrem v seznamu studentů (ukončení se potvrzuje). Seznam má záložky Aktivní / Ukončené, odznaky stavu a hledání, které filtruje i podle názvu stavu. Ukončený student se nezobrazuje v přehledu Výuka ani v nabídce u nových faktur; jeho zůstatek, lekce a historie zůstávají. V historii faktur studenta se zobrazuje **Vystaveno celkem** – součet všech jeho vystavených a zaplacených faktur bez konceptů a stornovaných.
 - **Výuka (evidence hodin)** – přehled aktivních studentů a jejich zbývajících hodin. Zbývající hodiny = součet množství všech položek na **vystavených a zaplacených** fakturách studenta mínus součet odučených lekcí. Koncepty ani stornované faktury se nepočítají. Záporný zůstatek je povolený a zobrazí se červeně jako „přečerpáno“. Studenti, které hradí stejný odběratel, mají každý vlastní zůstatek. V detailu studenta jsou vlevo údaje studenta a pod nimi historie faktur, vpravo jen výuka a zbývající hodiny.
 - **Lekce** – v kartě studenta lze zapsat odučenou lekci (výchozí 1 h, krokování po 0,5 h, volitelný vstup, max. 8 h na lekci), přidat k ní nepovinnou **krátkou poznámku** (max. 200 znaků) a omylem zapsanou lekci odebrat (s potvrzením). Poznámku lze zadat jen při podrobném zápisu v kartě studenta, ne u rychlého tlačítka „+1 h“ v přehledu Výuka. Poznámka se zobrazí v seznamu lekcí.
 - **Finance** – finanční přehled po měsících a kumulativně od ledna: fakturované částky a hodiny podle **data splatnosti** faktur. Zahrnuty jsou vystavené a zaplacené faktury, koncepty a stornované ne. Pro každý měsíc je k dispozici kalkulačka s uloženými hodnotami **povinných odvodů** a **osobních výdajů**, která dopočítá zůstatek měsíce (fakturovaná částka mínus obě položky).
@@ -19,13 +19,15 @@ Aplikace je určená pro **neplátce DPH**: v patičce faktury je vždy uvedeno 
   - Student se na fakturu vytiskne jako „Za studenta: …“ jen tehdy, když se jeho jméno liší od jména odběratele (student hradí sám → řádek se nevytiskne).
   - Oba údaje se ukládají jako snímek při vystavení, pozdější změny v kartách je nemění.
   - V přehledu faktur lze vybrat více finálních faktur najednou a **hromadně je označit jako zaplacené** nebo **stáhnout jejich PDF** (vícenásobné stažení souborů; prohlížeč může poprvé požádat o povolení stahování více souborů).
+  - U faktury se eviduje **datum odeslání** (první úspěšné odeslání přes Gmail) a **datum poslední upomínky**. Odeslané faktury mají v přehledu, v detailu a v dalších seznamech odznak **Odesláno**.
+  - U vystavené nezaplacené faktury lze tlačítkem **Poslat upomínku** znovu odeslat fakturu s PDF přílohou jako upomínku úhrady. Upomínka nemění stav faktury ani její PDF.
 - **„Vytvořit podobnou fakturu“** – z vystavené, zaplacené nebo stornované faktury vytvoří nový koncept s novými daty vystavení a splatnosti.
-- **PDF na A4** – česká diakritika (vestavěný font Source Sans 3), vybíratelný text, číslo faktury, datum vystavení a splatnosti (bez data uskutečnění plnění), údaje dodavatele a odběratele, případně řádek „Za studenta“, tabulka položek bez sloupce jednotky, celková částka, platební údaje, QR Platba u převodu na účet, volitelné logo, více stránek s opakovanou hlavičkou. V patičce je text „Fyzická osoba zapsaná v živnostenském rejstříku. Neplátce DPH.“ a vpravo „Vystavil: {jméno dodavatele}“ místo čísel stránek. Primární barvou webu i faktury je levandulová (zlatý akcent zůstává).
+- **PDF na A4** – česká diakritika (vestavěný font Source Sans 3), vybíratelný text, číslo faktury, datum vystavení a splatnosti (bez data uskutečnění plnění), údaje dodavatele a odběratele, případně řádek „Za studenta“, tabulka položek bez sloupce jednotky, celková částka, platební údaje, QR Platba u převodu na účet, volitelné logo, více stránek s opakovanou hlavičkou. Je-li uložené logo, je v levém horním rohu první stránky jen logo (bez jména dodavatele); jméno zůstává v bloku Dodavatel, v patičce „Vystavil: {jméno dodavatele}“ a na pokračovacích stránkách. V patičce je text „Fyzická osoba zapsaná v živnostenském rejstříku. Neplátce DPH.“ a vpravo „Vystavil: {jméno dodavatele}“ místo čísel stránek. Primární barvou webu i faktury je levandulová (zlatý akcent zůstává).
 - **Náhled před vystavením** – vodoznak KONCEPT, bez konečného čísla a bez QR platby.
 - **QR Platba (SPD)** – generuje se jen u převodu na účet a jen z českého IBAN. Variabilní symbol se předvyplní z čísla faktury (lze zadat ručně).
-- **E-mailová šablona a odesílání přes Gmail** – tlačítko E-mail otevře okno s příjemcem (e-mail odběratele), předmětem a textem. E-mail i s PDF přílohou lze odeslat přímo z aplikace přes Gmail API (Nastavení → Odesílání e-mailů přes Gmail). Odesílá se z přihlášeného Gmail účtu, PDF faktury se přiloží automaticky a odeslání vyžaduje připojení k internetu. Text zprávy lze také zkopírovat nebo PDF stáhnout.
+- **E-mailová šablona a odesílání přes Gmail** – tlačítko E-mail otevře okno s příjemcem (e-mail odběratele), předmětem `Lekce angličtiny - Faktura č. {číslo}` a textem bez uvedení e-mailu. Text začíná „Krásný den,“, obsahuje částku a datum splatnosti a končí „Děkuji za úhradu,“ a plným jménem učitele. E-mail i s PDF přílohou lze odeslat přímo z aplikace přes Gmail API (Nastavení → Odesílání e-mailů přes Gmail). Odesílá se z přihlášeného Gmail účtu, PDF faktury se přiloží automaticky a odeslání vyžaduje připojení k internetu. Text zprávy lze také zkopírovat nebo PDF stáhnout. Upomínka používá předmět `Upomínka - Lekce angličtiny - Faktura č. {číslo}` a vlastní text „připomínám úhradu faktury…“ se stejnou PDF přílohou.
 - **Tisk** – „Otevřít pro tisk“ otevře PDF v novém panelu prohlížeče.
-- **Záloha a obnova** – export všech dat do souboru JSON (verze 4: nastavení, odběratelé, studenti, lekce včetně poznámek, faktury a měsíční kalkulace) a import, který po potvrzení nahradí všechna data v aktuálním prohlížeči. Načíst lze i starší zálohy verze 2 a 3 (automaticky se převedou).
+- **Záloha a obnova** – export všech dat do souboru JSON (verze 5: nastavení, odběratelé, studenti, lekce včetně poznámek, faktury včetně data odeslání a upomínky a měsíční kalkulace) a import, který po potvrzení nahradí všechna data v aktuálním prohlížeči. Načíst lze i starší zálohy verze 2, 3 a 4 (automaticky se převedou).
 - **Internet pro mailování** – aplikace nemá vlastní server; připojení k internetu je potřeba pro odesílání e-mailů přes Gmail (a při úplně prvním spuštění pro stažení závislostí a sestavení aplikace).
 
 ---
@@ -125,7 +127,8 @@ přes Gmail** (do `localStorage` daného prohlížeče) nebo dodat při buildu p
 6. Na detailu vystavené nebo zaplacené faktury můžete:
    - **Stáhnout PDF** (soubor `Faktura-<číslo>.pdf`),
    - **Otevřít pro tisk**,
-   - **E-mail** – odeslat fakturu i s PDF přílohou přímo přes Gmail; text zprávy lze také zkopírovat nebo PDF stáhnout,
+   - **E-mail** – odeslat fakturu i s PDF přílohou přímo přes Gmail; text zprávy lze také zkopírovat nebo PDF stáhnout. Po úspěšném odeslání se uloží datum odeslání a faktura dostane odznak Odesláno,
+   - **Poslat upomínku** – jen u vystavené nezaplacené faktury s e-mailem odběratele; znovu odešle fakturu s PDF přílohou jako upomínku úhrady. Po odeslání se uloží datum poslední upomínky; stav faktury ani PDF se nemění,
    - **Označit jako zaplaceno** / **Zrušit označení jako zaplaceno** – ruční přepnutí stavu. Zaplacená faktura se nadále počítá do zůstatku hodin a její PDF nese odznak ZAPLACENO a nemá QR platbu,
    - **Vytvořit podobnou fakturu** – nový koncept s dalším číslem,
    - **Stornovat fakturu** – volitelně s interní poznámkou (do PDF se nedostane). Lze stornovat i zaplacenou fakturu. Číslo zůstává, PDF dostane vodoznak STORNOVÁNO a přijde o QR platbu. Stornovaná faktura se také odečte ze zůstatku hodin studenta.
@@ -169,8 +172,8 @@ přes Gmail** (do `localStorage` daného prohlížeče) nebo dodat při buildu p
 ## Data, záloha a obnova
 
 - Data jsou uložená **jen v tomto prohlížeči** (IndexedDB) na tomto počítači. Nesynchronizují se mezi prohlížeči ani počítači.
-- **Zálohu dělejte pravidelně** (a vždy před vymazáním dat prohlížeče, změnou prohlížeče nebo reinstalací Windows): **Nastavení → Stáhnout zálohu** uloží soubor `faktury-zaloha-RRRR-MM-DD.json` obsahující nastavení, odběratele, studenty, lekce s poznámkami, faktury, měsíční kalkulace i datum poslední zálohy.
-- **Obnova:** **Nastavení → Obnovit ze zálohy** (nebo na úvodní stránce prvního spuštění „Mám zálohu – obnovit data“). Po výběru souboru se zobrazí potvrzení s počty odběratelů, studentů, lekcí a faktur; obnova **nahradí všechna stávající data** v tomto prohlížeči. Obnovit lze platný soubor zálohy této aplikace (aktuálně verze 4; starší zálohy verze 2 a 3 se automaticky převedou – starším lekcím se doplní prázdná poznámka a kalkulace začnou prázdné).
+- **Zálohu dělejte pravidelně** (a vždy před vymazáním dat prohlížeče, změnou prohlížeče nebo reinstalací Windows): **Nastavení → Stáhnout zálohu** uloží soubor `faktury-zaloha-RRRR-MM-DD.json` obsahující nastavení, odběratele, studenty, lekce s poznámkami, faktury včetně data odeslání a upomínky, měsíční kalkulace i datum poslední zálohy.
+- **Obnova:** **Nastavení → Obnovit ze zálohy** (nebo na úvodní stránce prvního spuštění „Mám zálohu – obnovit data“). Po výběru souboru se zobrazí potvrzení s počty odběratelů, studentů, lekcí a faktur; obnova **nahradí všechna stávající data** v tomto prohlížeči. Obnovit lze platný soubor zálohy této aplikace (aktuálně verze 5; starší zálohy verze 2, 3 a 4 se automaticky převedou – starším lekcím se doplní prázdná poznámka, kalkulace začnou prázdné a fakturám se doplní prázdné datum odeslání).
 - Data zůstávají zachovaná i po zavření prohlížeče, restartu počítače nebo znovuspuštění `start.cmd`. Prohlížeč ale může data smazat při vymazání „dat stránek“ / „cookies a další data webů“ – proto zálohujte.
 - Při použití jiného prohlížeče nebo jiného uživatelského profilu budou data prázdná; přeneste je pomocí zálohy a obnovy.
 
@@ -220,19 +223,20 @@ E2E testy spustí vlastní server na portu 47822 (`node scripts/serve.mjs --ensu
 - koncept, validace, ruční splatnost, náhled PDF s vodoznakem KONCEPT,
 - vystavení faktury a přidělení jedinečného čísla,
 - stažení PDF a kontrolu textu (česká diakritika, částky, data bez data uskutečnění plnění, nová patička a „Vystavil: …“, bez sloupce jednotky, QR platba, řádek „Za studenta“ jen při rozdílném jméně),
-- e-mailovou šablonu a odeslání přes Gmail API s PDF přílohou (v E2E testu jsou Google OAuth i Gmail API simulované přes `page.route`),
+- e-mailovou šablonu, odeslání přes Gmail API s PDF přílohou, upomínku, datum odeslání a odznak Odesláno (v E2E testu jsou Google OAuth i Gmail API simulované přes `page.route`),
 - storno (číslo zůstává, vodoznak STORNOVÁNO, PDF bez QR) včetně storna zaplacené faktury,
 - stav Zaplaceno (ruční přepnutí, PDF se ZAPLACENO a bez QR, započtení do hodin) a hromadné označení i vícenásobné stažení PDF,
 - „Vytvořit podobnou fakturu“ a další jedinečné číslo,
 - hotovostní fakturu bez QR a bez platebních údajů,
 - výuku: hodiny ze všech řádků vystavených i zaplacených faktur, rychlé „+1 h“, krokování lekcí, přečerpání (záporný zůstatek), odebírání lekcí, vliv storna a konceptů, ukončení a obnovení studenta,
 - finance: zařazení podle data splatnosti, vyloučení storna a konceptů, roční i kumulativní součty, uložení kalkulace a její obnova po načtení stránky, potvrzení při neuložených změnách, poznámka k lekci jen z detailu a celková částka u studenta,
-- zálohu (verze 4, včetně importu starších verzí 2 a 3) a obnovu v čistém profilu prohlížeče,
+- zálohu (verze 5, včetně importu starších verzí 2, 3 a 4) a obnovu v čistém profilu prohlížeče,
+- změnu stavu studenta výběrem v seznamu, PDF s logem místo jména v záhlaví a skrytí upomínky po zaplacení,
 - zachování dat po zavření a znovuotevření prohlížeče (restart prohlížeče se stejným profilem).
 
 ### Syntetická data pro ruční testování (seed)
 
-Ve složce `seeds/` je připravený seed `synthetic-faktury-2026.json` se smyšlenými odběrateli, studenty, lekcemi, fakturami a měsíčními kalkulacemi. Je to běžná záloha formátu verze 4, takže ho načtete přes **Nastavení → Obnovit ze zálohy** (předtím si stáhněte zálohu svých skutečných dat – obnova je nahradí). Očekávané hodnoty a popis dat jsou v [`seeds/README.md`](seeds/README.md).
+Ve složce `seeds/` je připravený seed `synthetic-faktury-2026.json` se smyšlenými odběrateli, studenty, lekcemi, fakturami a měsíčními kalkulacemi. Je to běžná záloha formátu verze 5, takže ho načtete přes **Nastavení → Obnovit ze zálohy** (předtím si stáhněte zálohu svých skutečných dat – obnova je nahradí). Očekávané hodnoty a popis dat jsou v [`seeds/README.md`](seeds/README.md).
 
 Seed lze kdykoli znovu vygenerovat nebo posunout do jiného roku:
 
@@ -249,7 +253,7 @@ Generátor `scripts/generate-seed.mjs` je bez závislostí a snadno rozšiřitel
 ```
 start.cmd                    jedno kliknutí: příprava, build, server, prohlížeč
 scripts/serve.mjs            lokální statický server, health endpoint, kontrola portu, --ensure-build
-scripts/generate-seed.mjs    generátor syntetických dat (záloha verze 4) do složky seeds/
+scripts/generate-seed.mjs    generátor syntetických dat (záloha verze 5) do složky seeds/
 seeds/                       uložené syntetické seedy a jejich dokumentace
 src/
   app/                       router, layout, chybové stránky

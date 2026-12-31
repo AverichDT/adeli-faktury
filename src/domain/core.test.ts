@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatPostalCode, isValidEmail, isValidPostalCode, normalizeForSearch, pluralCs } from './czech';
 import { addDaysIso, endOfMonthIso, formatDateCs, formatDateTimeCs, isIsoDate, todayIso } from './dates';
-import { buildInvoiceEmailDraft, buildPdfFileName } from './email';
+import { buildInvoiceEmailDraft, buildInvoiceReminderDraft, buildPdfFileName } from './email';
 import {
   calculateLineAmountHaler,
   calculateTotalHaler,
@@ -130,22 +130,40 @@ describe('invoice e-mail template', () => {
     totalHaler: 280000,
     dueDate: '2027-01-06',
     supplierName: 'Mgr. Adéla Nováková',
-    supplierEmail: 'adela@example.cz',
   };
 
-  it('builds a fixed Czech e-mail draft', () => {
+  it('builds the fixed Czech invoice e-mail draft without a teacher e-mail', () => {
     const draft = buildInvoiceEmailDraft(input);
     expect(draft.to).toBe('jana@example.cz');
-    expect(draft.subject).toBe('Faktura č. 2026001 – Mgr. Adéla Nováková');
-    expect(draft.body).toContain('Dobrý den,');
-    expect(normalized(draft.body)).toContain('fakturu č. 2026001 na částku 2 800,00 Kč');
-    expect(draft.body).toContain('splatnou dne 6. 1. 2027');
-    expect(draft.body).toContain('Mgr. Adéla Nováková\r\nadela@example.cz');
+    expect(draft.subject).toBe('Lekce angličtiny - Faktura č. 2026001');
+    expect(draft.body.replace(/\u00a0/g, ' ')).toBe(
+      [
+        'Krásný den,',
+        '',
+        'v příloze zasílám fakturu č. 2026001 na částku 2 800,00 Kč splatnou dne 6. 1. 2027.',
+        '',
+        'Děkuji za úhradu,',
+        'Mgr. Adéla Nováková',
+      ].join('\r\n'),
+    );
+    expect(draft.body).not.toContain('@');
   });
 
-  it('omits an empty supplier e-mail line', () => {
-    const draft = buildInvoiceEmailDraft({ ...input, supplierEmail: '' });
-    expect(draft.body.endsWith('Mgr. Adéla Nováková')).toBe(true);
+  it('builds the fixed Czech reminder draft without a teacher e-mail', () => {
+    const draft = buildInvoiceReminderDraft(input);
+    expect(draft.to).toBe('jana@example.cz');
+    expect(draft.subject).toBe('Upomínka - Lekce angličtiny - Faktura č. 2026001');
+    expect(draft.body.replace(/\u00a0/g, ' ')).toBe(
+      [
+        'Krásný den,',
+        '',
+        'připomínám úhradu faktury č. 2026001 na částku 2 800,00 Kč, která byla splatná dne 6. 1. 2027.',
+        '',
+        'Děkuji,',
+        'Mgr. Adéla Nováková',
+      ].join('\r\n'),
+    );
+    expect(draft.body).not.toContain('@');
   });
 
   it('sanitizes PDF file names', () => {

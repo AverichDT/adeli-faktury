@@ -1,8 +1,8 @@
 import type { SupplierSettings } from './types';
 
-export const APP_VERSION = '2.2.0';
+export const APP_VERSION = '2.3.0';
 export const BACKUP_FORMAT = 'adeli-faktura-backup' as const;
-export const BACKUP_VERSION = 4 as const;
+export const BACKUP_VERSION = 5 as const;
 
 export const DEFAULT_DUE_DAYS = 7;
 export const DEFAULT_UNIT = 'hodina';

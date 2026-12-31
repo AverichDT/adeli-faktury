@@ -47,6 +47,8 @@ function invoice(
     createdAt: '2026-01-15T10:00:00.000Z',
     updatedAt: '2026-01-15T10:00:00.000Z',
     issuedAt: '2026-01-15T10:00:00.000Z',
+    sentAt: null,
+    reminderSentAt: null,
     paidAt: null,
     voidedAt: null,
     voidReason: '',

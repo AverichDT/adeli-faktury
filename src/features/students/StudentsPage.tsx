@@ -1,14 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Archive, ArchiveRestore, GraduationCap, Pencil, Plus, Search, X } from 'lucide-react';
+import { GraduationCap, Pencil, Plus, Search, X } from 'lucide-react';
 import { useInvoices, useLessons, usePayers, useStudents } from '../../data/hooks';
 import { setStudentStatus } from '../../data/repositories';
 import { computeStudentAttendance } from '../../domain/attendance';
 import { normalizeForSearch } from '../../domain/czech';
 import { formatDateCs } from '../../domain/dates';
 import { errorMessage } from '../../domain/errors';
-import { isStudentActive, isStudentEnded, STUDENT_STATUS_LABELS } from '../../domain/students';
-import type { Payer, Student } from '../../domain/types';
+import {
+  isStudentActive,
+  isStudentEnded,
+  STUDENT_STATUSES,
+  STUDENT_STATUS_LABELS,
+} from '../../domain/students';
+import type { Payer, Student, StudentStatus } from '../../domain/types';
 import { Alert, EmptyState, LoadingBlock } from '../../components/ui';
 import { ConfirmDialog } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
@@ -81,29 +86,34 @@ export function StudentsPage() {
       })
     : searchList;
 
+  const handleStatusChange = async (student: Student, nextStatus: StudentStatus) => {
+    if (nextStatus === student.status || busyId !== null) return;
+    if (nextStatus === 'ended') {
+      setEndTarget(student);
+      return;
+    }
+    setBusyId(student.id);
+    setActionError(null);
+    try {
+      await setStudentStatus(student.id, nextStatus);
+      notify(`Stav studenta ${student.name} byl změněn na ${STUDENT_STATUS_LABELS[nextStatus]}.`);
+    } catch (error) {
+      setActionError(errorMessage(error, 'Stav studenta se nepodařilo změnit.'));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleEnd = async () => {
     if (!endTarget) return;
     setBusyId(endTarget.id);
     setActionError(null);
     try {
       await setStudentStatus(endTarget.id, 'ended');
-      notify(`Student ${endTarget.name} byl ukončen.`);
+      notify(`Stav studenta ${endTarget.name} byl změněn na ${STUDENT_STATUS_LABELS.ended}.`);
       setEndTarget(null);
     } catch (error) {
       setActionError(errorMessage(error, 'Studenta se nepodařilo ukončit.'));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleRestore = async (student: Student) => {
-    setBusyId(student.id);
-    setActionError(null);
-    try {
-      await setStudentStatus(student.id, 'regular');
-      notify(`Student ${student.name} byl obnoven mezi aktivní.`);
-    } catch (error) {
-      setActionError(errorMessage(error, 'Studenta se nepodařilo obnovit.'));
     } finally {
       setBusyId(null);
     }
@@ -276,27 +286,22 @@ export function StudentsPage() {
                   >
                     <Pencil size={17} />
                   </button>
-                  {endedStudent ? (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => handleRestore(student)}
-                      disabled={busy}
-                    >
-                      <ArchiveRestore size={15} aria-hidden="true" />
-                      {busy ? 'Obnovuji…' : 'Obnovit'}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => setEndTarget(student)}
-                      disabled={busy}
-                    >
-                      <Archive size={15} aria-hidden="true" />
-                      Ukončit
-                    </button>
-                  )}
+                  <select
+                    className="input select status-select"
+                    value={student.status}
+                    disabled={busy}
+                    aria-label={`Změnit stav studenta ${student.name}`}
+                    data-testid={`student-status-select-${student.id}`}
+                    onChange={(event) =>
+                      void handleStatusChange(student, event.target.value as StudentStatus)
+                    }
+                  >
+                    {STUDENT_STATUSES.map((value) => (
+                      <option key={value} value={value}>
+                        {STUDENT_STATUS_LABELS[value]}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </article>
             );

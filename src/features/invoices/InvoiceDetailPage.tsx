@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Ban,
+  Bell,
   CircleCheck,
   Copy,
   Download,
@@ -16,9 +17,19 @@ import {
   Send,
 } from 'lucide-react';
 import { useInvoice } from '../../data/hooks';
-import { duplicateInvoiceAsDraft, setInvoicePaid, voidInvoice } from '../../data/repositories';
+import {
+  duplicateInvoiceAsDraft,
+  recordInvoiceEmailSent,
+  setInvoicePaid,
+  voidInvoice,
+} from '../../data/repositories';
 import { formatDateCs, formatDateTimeCs } from '../../domain/dates';
-import { buildInvoiceEmailDraft, buildPdfFileName } from '../../domain/email';
+import {
+  buildInvoiceEmailDraft,
+  buildInvoiceReminderDraft,
+  buildPdfFileName,
+  type InvoiceEmailKind,
+} from '../../domain/email';
 import { errorMessage, ValidationError } from '../../domain/errors';
 import { calculateLineAmountHaler, formatMoney, formatPriceCs, formatQuantityCs } from '../../domain/money';
 import type { Invoice } from '../../domain/types';
@@ -27,7 +38,7 @@ import { pdfInputFromInvoice } from '../../pdf/types';
 import { preloadGoogleIdentityServices } from '../../lib/gmail/client';
 import { getGmailClientId } from '../../lib/gmail/config';
 import { sendInvoiceEmailViaGmail } from '../../lib/gmail/sendInvoiceEmail';
-import { Alert, EmptyState, LoadingBlock, StatusBadge } from '../../components/ui';
+import { Alert, EmptyState, InvoiceSentBadge, LoadingBlock, StatusBadge } from '../../components/ui';
 import { ConfirmDialog, Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 
@@ -193,22 +204,29 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
 
   /* ------------------------------ Email ----------------------------- */
 
-  const [emailOpen, setEmailOpen] = useState(false);
+  const [emailMode, setEmailMode] = useState<InvoiceEmailKind | null>(null);
   const [emailSending, setEmailSending] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
-  const [emailSent, setEmailSent] = useState<{ to: string } | null>(null);
+  const [emailRecordWarning, setEmailRecordWarning] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState<{ to: string; mode: InvoiceEmailKind } | null>(null);
   const gmailConfigured = Boolean(getGmailClientId());
+  const emailOpen = emailMode !== null;
+  const emailInput = useMemo(
+    () => ({
+      customerEmail: buyer?.email ?? '',
+      invoiceNumber: number,
+      totalHaler,
+      dueDate: invoice.dueDate,
+      supplierName: supplier?.name ?? '',
+    }),
+    [buyer?.email, number, totalHaler, invoice.dueDate, supplier?.name],
+  );
   const emailDraft = useMemo(
     () =>
-      buildInvoiceEmailDraft({
-        customerEmail: buyer?.email ?? '',
-        invoiceNumber: number,
-        totalHaler,
-        dueDate: invoice.dueDate,
-        supplierName: supplier?.name ?? '',
-        supplierEmail: supplier?.email ?? '',
-      }),
-    [buyer?.email, number, totalHaler, invoice.dueDate, supplier?.name, supplier?.email],
+      emailMode === 'reminder'
+        ? buildInvoiceReminderDraft(emailInput)
+        : buildInvoiceEmailDraft(emailInput),
+    [emailInput, emailMode],
   );
 
   const handleCopyEmail = async () => {
@@ -220,21 +238,25 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
     }
   };
 
-  const openEmailDialog = () => {
+  const openEmailDialog = (mode: InvoiceEmailKind) => {
+    setEmailMode(mode);
     setEmailError(null);
+    setEmailRecordWarning(null);
     setEmailSent(null);
-    setEmailOpen(true);
     if (gmailConfigured) preloadGoogleIdentityServices();
   };
 
   const closeEmailDialog = () => {
-    setEmailOpen(false);
+    setEmailMode(null);
     setEmailError(null);
+    setEmailRecordWarning(null);
   };
 
   const handleSendGmail = async () => {
-    if (emailSending || pdfState.status !== 'ready') return;
+    if (emailSending || pdfState.status !== 'ready' || !emailMode) return;
+    const mode = emailMode;
     setEmailError(null);
+    setEmailRecordWarning(null);
     setEmailSent(null);
     setEmailSending(true);
     try {
@@ -250,8 +272,25 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
           contentType: 'application/pdf',
         },
       });
-      setEmailSent({ to: emailDraft.to });
-      notify(`E-mail s fakturou č. ${number} byl odeslán na ${emailDraft.to}.`);
+      let recordWarning: string | null = null;
+      try {
+        await recordInvoiceEmailSent(invoice.id, mode);
+      } catch (error) {
+        recordWarning = errorMessage(
+          error,
+          'Datum odeslání se nepodařilo uložit do místních dat.',
+        );
+      }
+      setEmailSent({ to: emailDraft.to, mode });
+      setEmailRecordWarning(recordWarning);
+      notify(
+        mode === 'reminder'
+          ? `Upomínka k faktuře č. ${number} byla odeslána na ${emailDraft.to}.`
+          : `E-mail s fakturou č. ${number} byl odeslán na ${emailDraft.to}.`,
+      );
+      if (recordWarning) {
+        notify(`E-mail byl odeslán, ale datum odeslání se nepodařilo uložit: ${recordWarning}`, 'error');
+      }
     } catch (error) {
       const message = errorMessage(error, 'E-mail se nepodařilo odeslat přes Gmail.');
       setEmailError(message);
@@ -284,6 +323,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
           <div className="title-line">
             <h1 className="page-title">Faktura č. {number}</h1>
             <StatusBadge status={invoice.status} />
+            <InvoiceSentBadge sentAt={invoice.sentAt} />
           </div>
           <p className="page-subtitle">
             {invoice.studentName ? `${invoice.studentName} · ` : ''}
@@ -316,12 +356,29 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={openEmailDialog}
+            onClick={() => openEmailDialog('invoice')}
             disabled={!hasCustomerEmail}
             title={hasCustomerEmail ? undefined : 'Odběratel nemá vyplněný e-mail. Doplňte ho v jeho kartě.'}
           >
             <Mail size={17} aria-hidden="true" />
             E-mail
+          </button>
+        ) : null}
+        {isIssued ? (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => openEmailDialog('reminder')}
+            disabled={!hasCustomerEmail}
+            title={
+              hasCustomerEmail
+                ? 'Znovu odešle fakturu jako upomínku úhrady.'
+                : 'Odběratel nemá vyplněný e-mail. Doplňte ho v jeho kartě.'
+            }
+            data-testid="invoice-send-reminder"
+          >
+            <Bell size={17} aria-hidden="true" />
+            Poslat upomínku
           </button>
         ) : null}
         {isFinalized ? (
@@ -493,6 +550,18 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
               ) : null}
               <dt>Vystaveno</dt>
               <dd>{formatDateTimeCs(invoice.issuedAt)}</dd>
+              {invoice.sentAt ? (
+                <>
+                  <dt>Odesláno</dt>
+                  <dd>{formatDateTimeCs(invoice.sentAt)}</dd>
+                </>
+              ) : null}
+              {invoice.reminderSentAt ? (
+                <>
+                  <dt>Upomínka odeslána</dt>
+                  <dd>{formatDateTimeCs(invoice.reminderSentAt)}</dd>
+                </>
+              ) : null}
               {invoice.paidAt ? (
                 <>
                   <dt>Zaplaceno</dt>
@@ -540,7 +609,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
       <Modal
         open={emailOpen}
         onClose={closeEmailDialog}
-        title={`E-mail k faktuře č. ${number}`}
+        title={`${emailMode === 'reminder' ? 'Upomínka' : 'E-mail'} k faktuře č. ${number}`}
         size="lg"
         footer={
           <>
@@ -564,7 +633,15 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
                 data-testid="email-gmail-send"
               >
                 <Send size={16} aria-hidden="true" />
-                {emailSending ? 'Odesílám…' : emailSent ? 'Odeslat znovu přes Gmail' : 'Odeslat přes Gmail'}
+                {emailSending
+                  ? 'Odesílám…'
+                  : emailSent
+                    ? emailMode === 'reminder'
+                      ? 'Odeslat upomínku znovu'
+                      : 'Odeslat znovu přes Gmail'
+                    : emailMode === 'reminder'
+                      ? 'Odeslat upomínku přes Gmail'
+                      : 'Odeslat přes Gmail'}
               </button>
             ) : null}
           </>
@@ -572,13 +649,23 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
       >
         {gmailConfigured ? (
           emailSent ? (
-            <Alert tone="success" title="E-mail byl odeslán">
-              Faktura byla odeslána přes Gmail na adresu <strong>{emailSent.to}</strong>.
+            <Alert
+              tone="success"
+              title={emailSent.mode === 'reminder' ? 'Upomínka byla odeslána' : 'E-mail byl odeslán'}
+            >
+              {emailSent.mode === 'reminder'
+                ? `Upomínka k faktuře č. ${number} byla odeslána přes Gmail na adresu `
+                : 'Faktura byla odeslána přes Gmail na adresu '}
+              <strong>{emailSent.to}</strong>.
             </Alert>
           ) : (
-            <Alert tone="info" title="Odeslání přes Gmail">
-              E-mail se odešle z přihlášeného Gmailu a PDF faktury se přiloží automaticky. Při prvním odeslání se
-              může otevřít přihlášení k účtu Google.
+            <Alert
+              tone="info"
+              title={emailMode === 'reminder' ? 'Odeslání upomínky přes Gmail' : 'Odeslání přes Gmail'}
+            >
+              {emailMode === 'reminder'
+                ? 'Upomínka se odešle z přihlášeného Gmailu a PDF faktury se přiloží automaticky. Při prvním odeslání se může otevřít přihlášení k účtu Google.'
+                : 'E-mail se odešle z přihlášeného Gmailu a PDF faktury se přiloží automaticky. Při prvním odeslání se může otevřít přihlášení k účtu Google.'}
             </Alert>
           )
         ) : (
@@ -592,6 +679,11 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
             </p>
           </Alert>
         )}
+        {emailRecordWarning ? (
+          <Alert tone="warning" title="Datum odeslání se nepodařilo uložit">
+            {emailRecordWarning}
+          </Alert>
+        ) : null}
         {emailError ? (
           <Alert tone="danger" title="E-mail se nepodařilo odeslat">
             {emailError}

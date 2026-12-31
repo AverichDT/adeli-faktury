@@ -21,7 +21,7 @@ import { invoicedAmountForStudent } from '../../domain/finance';
 import { formatMoney } from '../../domain/money';
 import { isStudentEnded, STUDENT_STATUS_LABELS } from '../../domain/students';
 import type { Payer } from '../../domain/types';
-import { Alert, EmptyState, LoadingBlock, StatusBadge } from '../../components/ui';
+import { Alert, EmptyState, InvoiceSentBadge, LoadingBlock, StatusBadge } from '../../components/ui';
 import { ConfirmDialog } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import {
@@ -303,6 +303,7 @@ export function StudentDetailPage() {
                         <div className="history-number-line">
                           <span className="history-number">{invoiceDisplayNumber(invoice)}</span>
                           <StatusBadge status={invoice.status} />
+                          <InvoiceSentBadge sentAt={invoice.sentAt} />
                         </div>
                         <p className="history-dates">
                           Odběratel {payerName}

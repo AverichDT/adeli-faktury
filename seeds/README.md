@@ -9,7 +9,7 @@ Složka obsahuje vygenerované zálohy se smyšlenými daty. Nejsou v nich žád
 3. Potvrďte obnovu. Aplikace přejde na přehled faktur a data jsou připravená k testování.
 4. Pro návrat k původním datům použijte zálohu z kroku 1.
 
-Seed je běžná záloha formátu verze 4, takže projde stejnou validací jako každá jiná záloha. Načíst ho lze i na úvodní obrazovce prvního spuštění.
+Seed je běžná záloha formátu verze 5, takže projde stejnou validací jako každá jiná záloha. Načíst ho lze i na úvodní obrazovce prvního spuštění.
 
 ## Vygenerovaný seed
 
@@ -19,7 +19,7 @@ Seed je běžná záloha formátu verze 4, takže projde stejnou validací jako 
 
 - 1 dodavatele, 3 odběratele a 5 studentů ve všech stavech (Pravidelný, Nepravidelný, Pauza, Ukončeno).
 - 46 lekcí, část s poznámkou a část bez poznámky.
-- 24 faktur: vystavené, zaplacené, stornovanou, koncept a fakturu s hotovostí.
+- 24 faktur: vystavené, zaplacené, stornovanou, koncept a fakturu s hotovostí. Vystavené a zaplacené faktury mají vyplněné datum odeslání, jedna vystavená faktura i datum upomínky.
 - 4 uložené měsíční kalkulace (únor, březen, září, listopad).
 
 ### Očekávané hodnoty pro rok 2026

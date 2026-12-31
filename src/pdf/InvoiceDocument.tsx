@@ -326,10 +326,7 @@ function InvoiceHeader({ invoice }: { invoice: InvoicePdfInput }) {
       <View style={styles.headerRow}>
         <View style={styles.brandColumn}>
           {supplier.logoDataUrl ? (
-            <>
-              <Image src={supplier.logoDataUrl} style={styles.logo} />
-              <T style={styles.brandNameSmall}>{supplier.name}</T>
-            </>
+            <Image src={supplier.logoDataUrl} style={styles.logo} />
           ) : (
             <T style={styles.brandName}>{supplier.name}</T>
           )}
@@ -517,12 +514,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: 700,
     color: PDF_COLORS.primary,
-    lineHeight: 1.25,
-  },
-  brandNameSmall: {
-    fontSize: 8.5,
-    fontWeight: 600,
-    color: PDF_COLORS.muted,
     lineHeight: 1.25,
   },
   titleColumn: {

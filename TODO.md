@@ -8,6 +8,15 @@ _(žádné otevřené položky)_
 
 ## Hotovo
 
+### Verze 2.3.0
+
+- [x] **Změna stavu studenta místo tlačítka „Ukončit“** – v seznamu studentů je místo tlačítka pro ukončení výběr stavu (*Pravidelný*, *Nepravidelný*, *Pauza*, *Ukončeno*); ukončení se potvrzuje.
+- [x] **Nový předmět a text e-mailu k faktuře** – předmět `Lekce angličtiny - Faktura č. ****`, text začíná „Krásný den,“, obsahuje částku a datum splatnosti a je bez uvedení e-mailu.
+- [x] **Datum odeslání faktury** – u faktur se ukládá první úspěšné odeslání přes Gmail a datum poslední upomínky.
+- [x] **Indikace odeslání u faktur** – odeslané faktury mají odznak „Odesláno“ a v detailu datum odeslání.
+- [x] **Tlačítko „Poslat upomínku“** – vystavenou nezaplacenou fakturu lze znovu odeslat s PDF jako upomínku s předmětem `Upomínka - Lekce angličtiny - Faktura č. ****` a vlastním textem.
+- [x] **Logo místo jména v záhlaví faktury** – pokud je uloženo logo, je v levé horní části faktury jen logo a jméno vyučujícího se tam neopakuje (v bloku Dodavatele a patičce zůstává).
+
 ### Verze 2.2.0
 
 - [x] **Finanční dashboard** – měsíční přehled fakturovaných částek a hodin podle data splatnosti, kumulativní roční přehled a měsíční kalkulačka s ukládáním povinných odvodů a osobních výdajů.
