@@ -149,9 +149,14 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   const emailDialog = page.locator('dialog.modal[open]');
   await expect(emailDialog.getByRole('heading', { name: `E-mail k faktuře č. ${firstNumber}` })).toBeVisible();
   await expect(emailDialog.getByTestId('email-to')).toHaveText(PAYER.email);
-  await expect(emailDialog.getByTestId('email-subject')).toContainText(`Faktura č. ${firstNumber}`);
-  await expect(emailDialog.getByTestId('email-body')).toContainText('Dobrý den');
-  await expect(emailDialog.getByTestId('email-body')).toContainText(`fakturu č. ${firstNumber}`);
+  await expect(emailDialog.getByTestId('email-subject')).toHaveText(
+    `Lekce angličtiny - Faktura č. ${firstNumber}`,
+  );
+  await expect(emailDialog.getByTestId('email-body')).toContainText('Krásný den,');
+  await expect(emailDialog.getByTestId('email-body')).toContainText(
+    `v příloze zasílám fakturu č. ${firstNumber} na částku 2 800,00 Kč splatnou dne`,
+  );
+  await expect(emailDialog.getByTestId('email-body')).not.toContainText('@');
   await expect(emailDialog.getByText('Odeslání přes Gmail', { exact: true })).toBeVisible();
   await expect(emailDialog.getByTestId('email-gmail-send')).toBeEnabled();
   await expect(emailDialog.getByText('Otevřít e-mailového klienta')).toHaveCount(0);
@@ -298,8 +303,8 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   await backupDownload.saveAs(backupPath);
   const backup = JSON.parse(await readFile(backupPath, 'utf8'));
   expect(backup.format).toBe('adeli-faktura-backup');
-  expect(backup.version).toBe(4);
-  expect(backup.appVersion).toBe('2.2.0');
+  expect(backup.version).toBe(5);
+  expect(backup.appVersion).toBe('2.3.0');
   expect(backup.data.settings.name).toBe(SUPPLIER.name);
   expect(backup.data.payers).toHaveLength(1);
   expect(backup.data.payers[0].name).toBe(PAYER.name);

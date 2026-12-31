@@ -925,6 +925,13 @@ textarea:focus-visible {
   color: #7d2a21;
 }
 
+.badge-sent {
+  gap: 0.25rem;
+  border-color: var(--info-line);
+  background: var(--info-soft);
+  color: #1c4059;
+}
+
 .badge-student-regular {
   border-color: var(--primary-line);
   background: var(--primary-soft);
@@ -2145,6 +2152,10 @@ textarea:focus-visible {
 }
 
 .inv-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
   justify-self: start;
 }
 
@@ -2687,6 +2698,14 @@ textarea:focus-visible {
   align-items: center;
   justify-content: flex-end;
   gap: 0.3rem;
+}
+
+.status-select {
+  width: auto;
+  min-width: 8.75rem;
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+  font-size: 0.85rem;
 }
 
 .customer-detail-layout {
@@ -3780,6 +3799,7 @@ textarea:focus-visible {
 
   .inv-status {
     grid-area: status;
+    justify-content: flex-end;
     justify-self: end;
   }
 

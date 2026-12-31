@@ -10,7 +10,7 @@ import { errorMessage } from '../../domain/errors';
 import { isSupplierConfigured } from '../../domain/invoice';
 import { formatMoney } from '../../domain/money';
 import type { Invoice, InvoiceStatus, Payer, Student } from '../../domain/types';
-import { EmptyState, LoadingBlock, STATUS_LABELS, StatusBadge } from '../../components/ui';
+import { EmptyState, InvoiceSentBadge, LoadingBlock, STATUS_LABELS, StatusBadge } from '../../components/ui';
 import { useToast } from '../../components/Toast';
 import { downloadSequentially } from '../../lib/download';
 import { createInvoicePdfBlob } from '../../pdf/invoicePdf';
@@ -416,6 +416,7 @@ export function InvoicesPage() {
                       <span className="inv-amount">{total !== null ? formatMoney(total) : '—'}</span>
                       <span className="inv-status">
                         <StatusBadge status={invoice.status} />
+                        <InvoiceSentBadge sentAt={invoice.sentAt} />
                       </span>
                       <ChevronRight size={18} className="inv-chevron" aria-hidden="true" />
                     </Link>

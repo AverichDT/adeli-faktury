@@ -98,9 +98,13 @@ test('profil studenta: e-mail, datum narození, stavy, hledání podle stavu a n
   // Záložka Ukončené + obnovení mezi aktivní.
   await page.locator('.filter-tab', { hasText: 'Ukončené' }).click();
   await expect(page.locator('.customer-row')).toHaveCount(1);
-  await page.locator('.customer-row').getByRole('button', { name: 'Obnovit' }).click();
+  const endedStatusSelect = page.locator('.customer-row select');
+  await expect(endedStatusSelect).toHaveValue('ended');
+  await endedStatusSelect.selectOption('paused');
   await expect(page.locator('.customer-row')).toHaveCount(0);
   await page.locator('.filter-tab', { hasText: 'Aktivní' }).click();
+  await expect(page.locator('.customer-row select')).toHaveValue('paused');
+  await page.locator('.customer-row select').selectOption('regular');
   await expect(page.locator('.customer-row')).toHaveCount(1);
   await expect(page.locator('.customer-row .badge')).toHaveText('Pravidelný');
   await page.locator('#students-search').fill('pravidelny');

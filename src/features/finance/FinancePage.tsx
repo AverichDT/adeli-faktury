@@ -20,7 +20,7 @@ import { formatMoney } from '../../domain/money';
 import { isSupplierConfigured } from '../../domain/invoice';
 import type { FinanceMonth, Invoice } from '../../domain/types';
 import { ConfirmDialog } from '../../components/Modal';
-import { LoadingBlock, StatusBadge } from '../../components/ui';
+import { InvoiceSentBadge, LoadingBlock, StatusBadge } from '../../components/ui';
 import { FinanceCalculator } from './FinanceCalculator';
 
 type FinanceView = 'months' | 'cumulative';
@@ -489,6 +489,7 @@ function FinanceDashboard({ invoices, financeMonths }: FinanceDashboardProps) {
                           {formatMoney(invoice.totalHaler ?? 0)}
                         </span>
                         <StatusBadge status={invoice.status} />
+                        <InvoiceSentBadge sentAt={invoice.sentAt} />
                       </span>
                     </Link>
                   </li>

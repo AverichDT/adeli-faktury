@@ -132,14 +132,37 @@ const invoiceV3Schema = invoiceBaseSchema.extend({
   paidAt: z.string().nullable(),
 });
 
+const invoiceV5Schema = invoiceV3Schema.extend({
+  sentAt: z.string().nullable(),
+  reminderSentAt: z.string().nullable(),
+});
+
 const invoiceV2Schema = invoiceBaseSchema.extend({
   status: z.enum(['draft', 'issued', 'voided']),
   supplyDate: z.string(),
 });
 
-const backupV4Schema = z.object({
+const backupV5Schema = z.object({
   format: z.literal(BACKUP_FORMAT),
   version: z.literal(BACKUP_VERSION),
+  exportedAt: z.string(),
+  appVersion: z.string(),
+  data: z.object({
+    settings: supplierSettingsSchema.nullable(),
+    payers: z.array(payerV3Schema),
+    students: z.array(studentV3Schema),
+    lessons: z.array(lessonSchema),
+    invoices: z.array(invoiceV5Schema),
+    financeMonths: z.array(financeMonthSchema),
+    meta: z.object({
+      lastBackupAt: z.string().nullable(),
+    }),
+  }),
+});
+
+const backupV4Schema = z.object({
+  format: z.literal(BACKUP_FORMAT),
+  version: z.literal(4),
   exportedAt: z.string(),
   appVersion: z.string(),
   data: z.object({
@@ -191,6 +214,29 @@ const backupV2Schema = z.object({
 
 type BackupV2 = z.infer<typeof backupV2Schema>;
 type BackupV3 = z.infer<typeof backupV3Schema>;
+type BackupV4 = z.infer<typeof backupV4Schema>;
+
+function migrateBackupV4(raw: BackupV4): BackupFile {
+  return {
+    format: raw.format,
+    version: BACKUP_VERSION,
+    exportedAt: raw.exportedAt,
+    appVersion: raw.appVersion,
+    data: {
+      settings: raw.data.settings,
+      payers: raw.data.payers,
+      students: raw.data.students,
+      lessons: raw.data.lessons,
+      invoices: raw.data.invoices.map((invoice) => ({
+        ...invoice,
+        sentAt: null,
+        reminderSentAt: null,
+      })),
+      financeMonths: raw.data.financeMonths,
+      meta: raw.data.meta,
+    },
+  };
+}
 
 function migrateBackupV3(raw: BackupV3): BackupFile {
   return {
@@ -203,7 +249,11 @@ function migrateBackupV3(raw: BackupV3): BackupFile {
       payers: raw.data.payers,
       students: raw.data.students,
       lessons: raw.data.lessons.map((lesson) => ({ ...lesson, note: '' })),
-      invoices: raw.data.invoices,
+      invoices: raw.data.invoices.map((invoice) => ({
+        ...invoice,
+        sentAt: null,
+        reminderSentAt: null,
+      })),
       financeMonths: [],
       meta: raw.data.meta,
     },
@@ -241,6 +291,8 @@ function migrateBackupV2(raw: BackupV2): BackupFile {
         delete withoutSupplyDate.supplyDate;
         return {
           ...(withoutSupplyDate as Omit<typeof invoice, 'supplyDate'>),
+          sentAt: null,
+          reminderSentAt: null,
           paidAt: null,
         };
       }),
@@ -317,6 +369,15 @@ function validateIssuedInvoiceForBackup(invoice: Invoice, refs: BackupReferences
   }
   if (invoice.status === 'paid' && !invoice.paidAt) {
     problems.push(`${label}: chybí datum zaplacení (paidAt).`);
+  }
+  if (invoice.sentAt !== null && !isValidTimestamp(invoice.sentAt)) {
+    problems.push(`${label}: neplatné datum odeslání.`);
+  }
+  if (invoice.reminderSentAt !== null && !isValidTimestamp(invoice.reminderSentAt)) {
+    problems.push(`${label}: neplatné datum odeslání upomínky.`);
+  }
+  if (invoice.reminderSentAt !== null && invoice.sentAt === null) {
+    problems.push(`${label}: upomínka nemůže být odeslaná bez odeslání faktury.`);
   }
   if (invoice.paidAt !== null && !isValidTimestamp(invoice.paidAt)) {
     problems.push(`${label}: neplatné datum zaplacení.`);
@@ -455,6 +516,9 @@ export function validateBackupSemantics(backup: BackupFile): string[] {
       if (invoice.number !== null) errors.push(`Koncept ${invoice.id} nesmí mít přidělené číslo.`);
       if (invoice.studentName !== null) errors.push(`Koncept ${invoice.id} nesmí mít uložené jméno studenta.`);
       if (invoice.paidAt !== null) errors.push(`Koncept ${invoice.id} nesmí mít datum zaplacení.`);
+      if (invoice.sentAt !== null || invoice.reminderSentAt !== null) {
+        errors.push(`Koncept ${invoice.id} nesmí mít datum odeslání.`);
+      }
       continue;
     }
     errors.push(...validateIssuedInvoiceForBackup(invoice, refs));
@@ -484,8 +548,12 @@ export function parseBackupFile(input: unknown): BackupParseResult {
     const parsed = backupV3Schema.safeParse(input);
     if (!parsed.success) return { ok: false, errors: formatSchemaIssues(parsed.error) };
     backup = migrateBackupV3(parsed.data);
-  } else {
+  } else if (version === 4) {
     const parsed = backupV4Schema.safeParse(input);
+    if (!parsed.success) return { ok: false, errors: formatSchemaIssues(parsed.error) };
+    backup = migrateBackupV4(parsed.data);
+  } else {
+    const parsed = backupV5Schema.safeParse(input);
     if (!parsed.success) return { ok: false, errors: formatSchemaIssues(parsed.error) };
     backup = parsed.data;
   }

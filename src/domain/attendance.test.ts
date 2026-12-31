@@ -45,6 +45,8 @@ function invoice(
     createdAt: '',
     updatedAt: '',
     issuedAt: null,
+    sentAt: null,
+    reminderSentAt: null,
     paidAt: null,
     voidedAt: null,
     voidReason: '',

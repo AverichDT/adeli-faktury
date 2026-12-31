@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- shared UI primitives and their label map. */
 import type { ReactNode } from 'react';
-import { CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react';
+import { CircleAlert, CircleCheck, Info, Send, TriangleAlert } from 'lucide-react';
+import { formatDateTimeCs } from '../domain/dates';
 import type { InvoiceStatus } from '../domain/types';
 
 /* ------------------------------------------------------------------ */
@@ -93,6 +94,18 @@ export const STATUS_LABELS: Record<InvoiceStatus, string> = {
 
 export function StatusBadge({ status }: { status: InvoiceStatus }) {
   return <span className={`badge badge-${status}`}>{STATUS_LABELS[status]}</span>;
+}
+
+/** Shows that an invoice was sent by e-mail; renders nothing for unsent drafts/invoices. */
+export function InvoiceSentBadge({ sentAt }: { sentAt: string | null }) {
+  if (!sentAt) return null;
+  const label = `Odesláno ${formatDateTimeCs(sentAt)}`;
+  return (
+    <span className="badge badge-sent" title={label} aria-label={label}>
+      <Send size={12} aria-hidden="true" />
+      Odesláno
+    </span>
+  );
 }
 
 /* ------------------------------------------------------------------ */

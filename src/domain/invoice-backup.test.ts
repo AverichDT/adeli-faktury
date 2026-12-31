@@ -162,6 +162,8 @@ function issuedInvoice(overrides: Partial<Invoice> = {}): Invoice {
     createdAt: '2026-12-30T10:00:00.000Z',
     updatedAt: '2026-12-30T10:00:00.000Z',
     issuedAt: '2026-12-30T10:00:00.000Z',
+    sentAt: null,
+    reminderSentAt: null,
     paidAt: null,
     voidedAt: null,
     voidReason: '',
@@ -189,9 +191,9 @@ function validDraft(overrides: Partial<Invoice> = {}): Invoice {
 function validBackup(overrides: Partial<BackupFile['data']> = {}): BackupFile {
   return {
     format: 'adeli-faktura-backup',
-    version: 4,
+    version: 5,
     exportedAt: '2026-12-30T10:00:00.000Z',
-    appVersion: '2.2.0',
+    appVersion: '2.3.0',
     data: {
       settings: validSettings(),
       payers: [validPayer()],
@@ -467,38 +469,75 @@ describe('invoice issue validation', () => {
 });
 
 describe('backup validation', () => {
-  it('accepts a valid version 4 backup with lesson notes and monthly calculations', () => {
-    const result = parseBackupFile(validBackup());
+  it('accepts a valid version 5 backup with lesson notes, calculations and send metadata', () => {
+    const result = parseBackupFile(
+      validBackup({
+        invoices: [
+          issuedInvoice({
+            sentAt: '2027-01-02T09:00:00.000Z',
+            reminderSentAt: '2027-01-08T09:00:00.000Z',
+          }),
+        ],
+      }),
+    );
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.backup.version).toBe(4);
+      expect(result.backup.version).toBe(5);
       expect(result.backup.data.lessons[0].note).toBe('Minulý čas');
       expect(result.backup.data.financeMonths[0].mandatoryPaymentsHaler).toBe(150000);
+      expect(result.backup.data.invoices[0]).toMatchObject({
+        sentAt: '2027-01-02T09:00:00.000Z',
+        reminderSentAt: '2027-01-08T09:00:00.000Z',
+      });
     }
   });
 
   it('rejects wrong format, version or shape', () => {
     expect(parseBackupFile({ format: 'something-else' }).ok).toBe(false);
     expect(parseBackupFile({ ...validBackup(), version: 1 }).ok).toBe(false);
-    expect(parseBackupFile({ ...validBackup(), version: 5 }).ok).toBe(false);
+    expect(parseBackupFile({ ...validBackup(), version: 6 }).ok).toBe(false);
     expect(parseBackupFile('text').ok).toBe(false);
     expect(parseBackupFile(null).ok).toBe(false);
   });
 
-  it('migrates a version 3 backup: empty lesson notes and no saved calculations', () => {
+  it('migrates a version 4 backup: adds empty send metadata and keeps lesson notes and calculations', () => {
+    const legacy = JSON.parse(JSON.stringify(validBackup())) as Record<string, unknown>;
+    legacy.version = 4;
+    legacy.appVersion = '2.2.0';
+    const data = (legacy as { data: Record<string, unknown> }).data;
+    for (const invoice of data.invoices as Record<string, unknown>[]) {
+      delete invoice.sentAt;
+      delete invoice.reminderSentAt;
+    }
+
+    const result = parseBackupFile(legacy);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.backup.version).toBe(5);
+    expect(result.backup.data.invoices[0]).toMatchObject({ sentAt: null, reminderSentAt: null });
+    expect(result.backup.data.lessons[0]).toMatchObject({ note: 'Minulý čas' });
+    expect(result.backup.data.financeMonths).toHaveLength(1);
+  });
+
+  it('migrates a version 3 backup: empty lesson notes, no saved calculations and no send metadata', () => {
     const legacy = JSON.parse(JSON.stringify(validBackup())) as Record<string, unknown>;
     legacy.version = 3;
     legacy.appVersion = '2.1.0';
     const data = (legacy as { data: Record<string, unknown> }).data;
     delete data.financeMonths;
     for (const lesson of data.lessons as Record<string, unknown>[]) delete lesson.note;
+    for (const invoice of data.invoices as Record<string, unknown>[]) {
+      delete invoice.sentAt;
+      delete invoice.reminderSentAt;
+    }
 
     const result = parseBackupFile(legacy);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.backup.version).toBe(4);
+    expect(result.backup.version).toBe(5);
     expect(result.backup.data.lessons[0]).toMatchObject({ note: '' });
     expect(result.backup.data.financeMonths).toEqual([]);
+    expect(result.backup.data.invoices[0]).toMatchObject({ sentAt: null, reminderSentAt: null });
   });
 
   it('migrates a legacy version 2 backup (archived student, defaults, no supply date)', () => {
@@ -531,9 +570,10 @@ describe('backup validation', () => {
     const result = parseBackupFile(legacy);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.backup.version).toBe(4);
+    expect(result.backup.version).toBe(5);
     expect(result.backup.data.lessons[0]).toMatchObject({ note: '' });
     expect(result.backup.data.financeMonths).toEqual([]);
+    expect(result.backup.data.invoices[0]).toMatchObject({ sentAt: null, reminderSentAt: null });
     expect(result.backup.data.payers[0]).toMatchObject({
       defaultLineDescription: '',
       defaultLineUnitPrice: '',
@@ -627,6 +667,54 @@ describe('backup validation', () => {
     const backup = validBackup({ invoices: [validDraft()] });
     expect(validateBackupSemantics(backup)).toEqual([]);
     expect(parseBackupFile(backup).ok).toBe(true);
+  });
+
+  it('validates sent and reminder timestamps and forbids them on drafts', () => {
+    expect(
+      validateBackupSemantics(
+        validBackup({
+          invoices: [
+            issuedInvoice({
+              sentAt: '2027-01-02T09:00:00.000Z',
+              reminderSentAt: '2027-01-08T09:00:00.000Z',
+            }),
+          ],
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      validateBackupSemantics(validBackup({ invoices: [issuedInvoice({ sentAt: 'not-a-date' })] })).some(
+        (message) => message.includes('neplatné datum odeslání'),
+      ),
+    ).toBe(true);
+    expect(
+      validateBackupSemantics(
+        validBackup({ invoices: [issuedInvoice({ reminderSentAt: 'not-a-date' })] }),
+      ).some((message) => message.includes('neplatné datum odeslání upomínky')),
+    ).toBe(true);
+    expect(
+      validateBackupSemantics(
+        validBackup({
+          invoices: [
+            issuedInvoice({ sentAt: null, reminderSentAt: '2027-01-08T09:00:00.000Z' }),
+          ],
+        }),
+      ).some((message) => message.includes('upomínka nemůže být odeslaná bez odeslání faktury')),
+    ).toBe(true);
+    expect(
+      validateBackupSemantics(
+        validBackup({
+          invoices: [validDraft({ sentAt: '2027-01-02T09:00:00.000Z' })],
+        }),
+      ).some((message) => message.includes('Koncept') && message.includes('datum odeslání')),
+    ).toBe(true);
+    expect(
+      validateBackupSemantics(
+        validBackup({
+          invoices: [validDraft({ reminderSentAt: '2027-01-08T09:00:00.000Z' })],
+        }),
+      ).some((message) => message.includes('Koncept') && message.includes('datum odeslání')),
+    ).toBe(true);
   });
 
   it('rejects broken references between lessons, students, payers and invoices', () => {

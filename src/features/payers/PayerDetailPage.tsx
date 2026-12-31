@@ -20,7 +20,7 @@ import { formatDateCs, formatDateTimeCs } from '../../domain/dates';
 import { errorMessage } from '../../domain/errors';
 import { formatMoney, formatPriceCs } from '../../domain/money';
 import { STUDENT_STATUS_LABELS } from '../../domain/students';
-import { Alert, EmptyState, LoadingBlock, StatusBadge } from '../../components/ui';
+import { Alert, EmptyState, InvoiceSentBadge, LoadingBlock, StatusBadge } from '../../components/ui';
 import { ConfirmDialog } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import {
@@ -339,6 +339,7 @@ export function PayerDetailPage() {
                         <div className="history-number-line">
                           <span className="history-number">{invoiceDisplayNumber(invoice)}</span>
                           <StatusBadge status={invoice.status} />
+                          <InvoiceSentBadge sentAt={invoice.sentAt} />
                         </div>
                         <p className="history-dates">
                           Student {studentName}

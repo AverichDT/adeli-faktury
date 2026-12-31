@@ -13,6 +13,7 @@ import {
   duplicateInvoiceAsDraft,
   issueInvoice,
   markInvoicesAsPaid,
+  recordInvoiceEmailSent,
   removeLesson,
   restoreBackup,
   saveDraftInvoice,
@@ -766,6 +767,66 @@ describe('voiding and duplicating invoices', () => {
     await expect(setInvoicePaid(voided.id, false)).rejects.toThrow('pouze u zaplacené faktury');
   });
 
+  it('records the first send and the latest reminder without overwriting the first send date', async () => {
+    const { payer, student } = await seed();
+    const issued = await issueInvoice(null, validForm({ studentId: student.id, payerId: payer.id }));
+    expect(issued.sentAt).toBeNull();
+    expect(issued.reminderSentAt).toBeNull();
+
+    const draft = await saveDraftInvoice(null, validForm({ studentId: student.id, payerId: payer.id }));
+    await expect(recordInvoiceEmailSent(draft.id, 'invoice')).rejects.toThrow('Koncept nelze odeslat');
+    await expect(recordInvoiceEmailSent('missing', 'invoice')).rejects.toThrow('Faktura nebyla nalezena.');
+
+    const firstSend = await recordInvoiceEmailSent(
+      issued.id,
+      'invoice',
+      new Date('2027-01-02T09:00:00.000Z'),
+    );
+    expect(firstSend.sentAt).toBe('2027-01-02T09:00:00.000Z');
+    expect(firstSend.reminderSentAt).toBeNull();
+    expect(firstSend.status).toBe('issued');
+
+    const secondSend = await recordInvoiceEmailSent(
+      issued.id,
+      'invoice',
+      new Date('2027-01-03T09:00:00.000Z'),
+    );
+    expect(secondSend.sentAt).toBe('2027-01-02T09:00:00.000Z');
+    expect(secondSend.reminderSentAt).toBeNull();
+
+    const firstReminder = await recordInvoiceEmailSent(
+      issued.id,
+      'reminder',
+      new Date('2027-01-08T09:00:00.000Z'),
+    );
+    expect(firstReminder.sentAt).toBe('2027-01-02T09:00:00.000Z');
+    expect(firstReminder.reminderSentAt).toBe('2027-01-08T09:00:00.000Z');
+
+    const secondReminder = await recordInvoiceEmailSent(
+      issued.id,
+      'reminder',
+      new Date('2027-01-12T09:00:00.000Z'),
+    );
+    expect(secondReminder.sentAt).toBe('2027-01-02T09:00:00.000Z');
+    expect(secondReminder.reminderSentAt).toBe('2027-01-12T09:00:00.000Z');
+
+    const afterPayment = await setInvoicePaid(issued.id, true);
+    expect(afterPayment.sentAt).toBe('2027-01-02T09:00:00.000Z');
+    expect(afterPayment.reminderSentAt).toBe('2027-01-12T09:00:00.000Z');
+  });
+
+  it('records a reminder as the first send when no invoice e-mail was sent before', async () => {
+    const { payer, student } = await seed();
+    const issued = await issueInvoice(null, validForm({ studentId: student.id, payerId: payer.id }));
+    const reminded = await recordInvoiceEmailSent(
+      issued.id,
+      'reminder',
+      new Date('2027-01-09T09:00:00.000Z'),
+    );
+    expect(reminded.sentAt).toBe('2027-01-09T09:00:00.000Z');
+    expect(reminded.reminderSentAt).toBe('2027-01-09T09:00:00.000Z');
+  });
+
   it('marks only issued invoices as paid in bulk', async () => {
     const { payer, student } = await seed();
     const form = validForm({ studentId: student.id, payerId: payer.id });
@@ -823,7 +884,7 @@ describe('voiding and duplicating invoices', () => {
 });
 
 describe('backup and restore', () => {
-  it('exports all data as version 4, updates lastBackupAt and round-trips through restore', async () => {
+  it('exports all data as version 5, updates lastBackupAt and round-trips through restore', async () => {
     const { payer, student } = await seed();
     const secondPayer = await savePayer(payerValues({ name: 'Petr Svoboda', email: 'petr@example.cz' }));
     await saveStudent({ name: 'Pavel Svoboda', note: '', payer: { kind: 'existing', payerId: secondPayer.id } });
@@ -835,19 +896,28 @@ describe('backup and restore', () => {
     });
     const first = await issueInvoice(null, validForm({ studentId: student.id, payerId: payer.id }));
     await voidInvoice(first.id, 'Test storna');
-    await issueInvoice(null, validForm({ studentId: student.id, payerId: payer.id, paymentMethod: 'cash' }));
+    const second = await issueInvoice(
+      null,
+      validForm({ studentId: student.id, payerId: payer.id, paymentMethod: 'cash' }),
+    );
+    await recordInvoiceEmailSent(second.id, 'invoice', new Date('2027-01-02T09:00:00.000Z'));
+    await recordInvoiceEmailSent(second.id, 'reminder', new Date('2027-01-08T09:00:00.000Z'));
     await saveDraftInvoice(null, validForm({ studentId: student.id, payerId: payer.id, note: 'Rozpracováno' }));
 
     const backup = await createAndStoreBackup();
     expect(backup.format).toBe('adeli-faktura-backup');
-    expect(backup.version).toBe(4);
-    expect(backup.appVersion).toBe('2.2.0');
+    expect(backup.version).toBe(5);
+    expect(backup.appVersion).toBe('2.3.0');
     expect(backup.data.settings?.name).toBe('Mgr. Adéla Nováková');
     expect(backup.data.payers).toHaveLength(2);
     expect(backup.data.students).toHaveLength(2);
     expect(backup.data.lessons).toHaveLength(2);
     expect(backup.data.lessons.find((lesson) => lesson.note)?.note).toBe('Minulý čas');
     expect(backup.data.invoices).toHaveLength(3);
+    expect(backup.data.invoices.find((invoice) => invoice.id === second.id)).toMatchObject({
+      sentAt: '2027-01-02T09:00:00.000Z',
+      reminderSentAt: '2027-01-08T09:00:00.000Z',
+    });
     expect(backup.data.financeMonths).toHaveLength(1);
     expect(backup.data.financeMonths[0]).toMatchObject({
       id: '2026-12',
@@ -871,6 +941,10 @@ describe('backup and restore', () => {
     expect(await db.financeMonths.count()).toBe(1);
     expect((await db.financeMonths.get('2026-12'))?.mandatoryPaymentsHaler).toBe(150000);
     expect((await db.lessons.toArray()).some((lesson) => lesson.note === 'Minulý čas')).toBe(true);
+    expect(await db.invoices.get(second.id)).toMatchObject({
+      sentAt: '2027-01-02T09:00:00.000Z',
+      reminderSentAt: '2027-01-08T09:00:00.000Z',
+    });
     expect((await db.settings.get('supplier'))?.nextNumber).toBe(3);
     expect((await db.meta.get('lastBackupAt'))?.value).toBe(backup.exportedAt);
 
