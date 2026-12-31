@@ -1,0 +1,1767 @@
+{
+  "format": "adeli-faktura-backup",
+  "version": 4,
+  "exportedAt": "2026-12-31T12:00:00.000Z",
+  "appVersion": "2.2.0",
+  "data": {
+    "settings": {
+      "name": "Mgr. Adéla Ukázková",
+      "street": "Ukázková 12",
+      "city": "Brno",
+      "postalCode": "602 00",
+      "ico": "12345678",
+      "dic": "",
+      "email": "adela.ukazkova@example.cz",
+      "phone": "+420 777 123 456",
+      "bankAccount": "19-2000145399/0800",
+      "iban": "CZ6508000000192000145399",
+      "logoDataUrl": null,
+      "id": "supplier",
+      "defaultDueDays": 7,
+      "defaultUnit": "hodina",
+      "defaultPaymentMethod": "bank_transfer",
+      "numberPattern": "{ROK}{PORADI}",
+      "numberPadding": 3,
+      "resetNumberingYearly": true,
+      "nextNumber": 23,
+      "nextNumberYear": 2026,
+      "updatedAt": "2026-01-01T08:00:00.000Z"
+    },
+    "payers": [
+      {
+        "id": "seed-payer-jana",
+        "name": "Jana Ukázková",
+        "street": "Ukázková 12",
+        "city": "Brno",
+        "postalCode": "602 00",
+        "ico": "",
+        "dic": "",
+        "email": "jana.ukazkova@example.cz",
+        "phone": "+420 777 100 101",
+        "note": "Syntetická matka Anny a Jakuba.",
+        "defaultLineDescription": "Výuka angličtiny – měsíc",
+        "defaultLineUnitPrice": "400",
+        "createdAt": "2026-01-01T08:00:00.000Z",
+        "updatedAt": "2026-01-01T08:00:00.000Z",
+        "archivedAt": null
+      },
+      {
+        "id": "seed-payer-petr",
+        "name": "Petr Svoboda",
+        "street": "Svobodova 8",
+        "city": "Praha",
+        "postalCode": "110 00",
+        "ico": "",
+        "dic": "",
+        "email": "petr.svoboda@example.cz",
+        "phone": "+420 777 100 102",
+        "note": "Syntetický odběratel Tomáše a Kláry.",
+        "defaultLineDescription": "Výuka anglického jazyka",
+        "defaultLineUnitPrice": "380",
+        "createdAt": "2026-01-01T08:00:00.000Z",
+        "updatedAt": "2026-01-01T08:00:00.000Z",
+        "archivedAt": null
+      },
+      {
+        "id": "seed-payer-ema",
+        "name": "Ema Svobodová",
+        "street": "Slunečná 7",
+        "city": "Olomouc",
+        "postalCode": "779 00",
+        "ico": "",
+        "dic": "",
+        "email": "ema.svobodova@example.cz",
+        "phone": "+420 777 100 103",
+        "note": "Syntetická studentka, která hradí sama.",
+        "defaultLineDescription": "Individuální výuka angličtiny",
+        "defaultLineUnitPrice": "450",
+        "createdAt": "2026-01-01T08:00:00.000Z",
+        "updatedAt": "2026-01-01T08:00:00.000Z",
+        "archivedAt": null
+      }
+    ],
+    "students": [
+      {
+        "id": "seed-student-anna",
+        "name": "Anna Ukázková",
+        "note": "Syntetická pravidelná studentka.",
+        "email": "anna.ukazkova@example.cz",
+        "birthday": "2010-05-12",
+        "status": "regular",
+        "endedAt": null,
+        "payerId": "seed-payer-jana",
+        "createdAt": "2026-01-01T08:00:00.000Z",
+        "updatedAt": "2026-01-01T08:00:00.000Z"
+      },
+      {
+        "id": "seed-student-jakub",
+        "name": "Jakub Novák",
+        "note": "Syntetický nepravidelný student.",
+        "email": "jakub.novak@example.cz",
+        "birthday": "2008-11-03",
+        "status": "irregular",
+        "endedAt": null,
+        "payerId": "seed-payer-jana",
+        "createdAt": "2026-01-01T08:00:00.000Z",
+        "updatedAt": "2026-01-01T08:00:00.000Z"
+      },
+      {
+        "id": "seed-student-ema",
+        "name": "Ema Svobodová",
+        "note": "Syntetická studentka hradící sama.",
+        "email": "ema.svobodova@example.cz",
+        "birthday": "1998-04-21",
+        "status": "regular",
+        "endedAt": null,
+        "payerId": "seed-payer-ema",
+        "createdAt": "2026-01-01T08:00:00.000Z",
+        "updatedAt": "2026-01-01T08:00:00.000Z"
+      },
+      {
+        "id": "seed-student-tomas",
+        "name": "Tomáš Dvořák",
+        "note": "Syntetický student na pauze – hodiny jsou přečerpané.",
+        "email": "tomas.dvorak@example.cz",
+        "birthday": "2009-09-17",
+        "status": "paused",
+        "endedAt": null,
+        "payerId": "seed-payer-petr",
+        "createdAt": "2026-01-01T08:00:00.000Z",
+        "updatedAt": "2026-01-01T08:00:00.000Z"
+      },
+      {
+        "id": "seed-student-klara",
+        "name": "Klára Pokorná",
+        "note": "Syntetická ukončená studentka s historií.",
+        "email": "klara.pokorna@example.cz",
+        "birthday": "2007-02-08",
+        "status": "ended",
+        "endedAt": "2026-06-30T18:00:00.000Z",
+        "payerId": "seed-payer-petr",
+        "createdAt": "2026-01-01T08:00:00.000Z",
+        "updatedAt": "2026-06-30T18:00:00.000Z"
+      }
+    ],
+    "lessons": [
+      {
+        "id": "seed-lesson-001",
+        "studentId": "seed-student-anna",
+        "taughtAt": "2026-01-08T16:00:00.000Z",
+        "hours": "1",
+        "note": "Opakování přítomného času"
+      },
+      {
+        "id": "seed-lesson-002",
+        "studentId": "seed-student-anna",
+        "taughtAt": "2026-01-15T16:00:00.000Z",
+        "hours": "1.5",
+        "note": "Nepravidelná slovesa – procvičovat"
+      },
+      {
+        "id": "seed-lesson-003",
+        "studentId": "seed-student-anna",
+        "taughtAt": "2026-01-22T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-004",
+        "studentId": "seed-student-anna",
+        "taughtAt": "2026-02-05T16:00:00.000Z",
+        "hours": "1",
+        "note": "Konverzace – rodina"
+      },
+      {
+        "id": "seed-lesson-005",
+        "studentId": "seed-student-anna",
+        "taughtAt": "2026-02-19T16:00:00.000Z",
+        "hours": "1.5",
+        "note": "Příprava na test"
+      },
+      {
+        "id": "seed-lesson-006",
+        "studentId": "seed-student-anna",
+        "taughtAt": "2026-03-05T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-007",
+        "studentId": "seed-student-anna",
+        "taughtAt": "2026-03-19T16:00:00.000Z",
+        "hours": "1",
+        "note": "Poslech – cestování"
+      },
+      {
+        "id": "seed-lesson-008",
+        "studentId": "seed-student-anna",
+        "taughtAt": "2026-04-09T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-009",
+        "studentId": "seed-student-anna",
+        "taughtAt": "2026-05-07T16:00:00.000Z",
+        "hours": "1",
+        "note": "Krátká pohádka a čtení"
+      },
+      {
+        "id": "seed-lesson-010",
+        "studentId": "seed-student-anna",
+        "taughtAt": "2026-06-11T16:00:00.000Z",
+        "hours": "1.5",
+        "note": "Opakování před prázdninami"
+      },
+      {
+        "id": "seed-lesson-011",
+        "studentId": "seed-student-anna",
+        "taughtAt": "2026-09-10T16:00:00.000Z",
+        "hours": "1",
+        "note": "Nový školní rok – představení"
+      },
+      {
+        "id": "seed-lesson-012",
+        "studentId": "seed-student-anna",
+        "taughtAt": "2026-11-12T16:00:00.000Z",
+        "hours": "1",
+        "note": "Vánoční konverzace"
+      },
+      {
+        "id": "seed-lesson-013",
+        "studentId": "seed-student-jakub",
+        "taughtAt": "2026-01-14T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-014",
+        "studentId": "seed-student-jakub",
+        "taughtAt": "2026-02-11T16:00:00.000Z",
+        "hours": "1",
+        "note": "Procvičování slovíček"
+      },
+      {
+        "id": "seed-lesson-015",
+        "studentId": "seed-student-jakub",
+        "taughtAt": "2026-03-18T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-016",
+        "studentId": "seed-student-jakub",
+        "taughtAt": "2026-04-15T16:00:00.000Z",
+        "hours": "1.5",
+        "note": "Minulý čas – úvod"
+      },
+      {
+        "id": "seed-lesson-017",
+        "studentId": "seed-student-jakub",
+        "taughtAt": "2026-05-20T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-018",
+        "studentId": "seed-student-jakub",
+        "taughtAt": "2026-09-16T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-019",
+        "studentId": "seed-student-jakub",
+        "taughtAt": "2026-10-21T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-020",
+        "studentId": "seed-student-jakub",
+        "taughtAt": "2026-11-18T16:00:00.000Z",
+        "hours": "1",
+        "note": "Příprava na test"
+      },
+      {
+        "id": "seed-lesson-021",
+        "studentId": "seed-student-ema",
+        "taughtAt": "2026-01-12T16:00:00.000Z",
+        "hours": "1",
+        "note": "Individuální konverzace"
+      },
+      {
+        "id": "seed-lesson-022",
+        "studentId": "seed-student-ema",
+        "taughtAt": "2026-02-09T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-023",
+        "studentId": "seed-student-ema",
+        "taughtAt": "2026-03-16T16:00:00.000Z",
+        "hours": "1.5",
+        "note": "Prezentace – moje město"
+      },
+      {
+        "id": "seed-lesson-024",
+        "studentId": "seed-student-ema",
+        "taughtAt": "2026-04-13T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-025",
+        "studentId": "seed-student-ema",
+        "taughtAt": "2026-05-18T16:00:00.000Z",
+        "hours": "1",
+        "note": "Cestování"
+      },
+      {
+        "id": "seed-lesson-026",
+        "studentId": "seed-student-ema",
+        "taughtAt": "2026-09-08T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-027",
+        "studentId": "seed-student-ema",
+        "taughtAt": "2026-10-13T16:00:00.000Z",
+        "hours": "1",
+        "note": "Poslech s porozuměním"
+      },
+      {
+        "id": "seed-lesson-028",
+        "studentId": "seed-student-ema",
+        "taughtAt": "2026-11-10T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-029",
+        "studentId": "seed-student-ema",
+        "taughtAt": "2026-12-08T16:00:00.000Z",
+        "hours": "1.5",
+        "note": "Shrnutí roku"
+      },
+      {
+        "id": "seed-lesson-030",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-01-09T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-031",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-01-29T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-032",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-02-12T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-033",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-02-26T16:00:00.000Z",
+        "hours": "1",
+        "note": "Slovíčka – škola"
+      },
+      {
+        "id": "seed-lesson-034",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-03-12T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-035",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-03-26T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-036",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-04-16T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-037",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-05-14T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-038",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-06-04T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-039",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-09-17T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-040",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-10-15T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-041",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-10-29T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-042",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-11-19T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-043",
+        "studentId": "seed-student-tomas",
+        "taughtAt": "2026-12-03T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-044",
+        "studentId": "seed-student-klara",
+        "taughtAt": "2026-01-10T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      },
+      {
+        "id": "seed-lesson-045",
+        "studentId": "seed-student-klara",
+        "taughtAt": "2026-03-14T16:00:00.000Z",
+        "hours": "1",
+        "note": "Opakování slovíček"
+      },
+      {
+        "id": "seed-lesson-046",
+        "studentId": "seed-student-klara",
+        "taughtAt": "2026-05-16T16:00:00.000Z",
+        "hours": "1",
+        "note": ""
+      }
+    ],
+    "invoices": [
+      {
+        "id": "seed-invoice-prev-001",
+        "status": "paid",
+        "number": "2025001",
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-anna",
+        "studentName": "Anna Ukázková",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Jana Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "",
+          "dic": "",
+          "email": "jana.ukazkova@example.cz",
+          "phone": "+420 777 100 101"
+        },
+        "issueDate": "2025-12-22",
+        "dueDate": "2026-01-05",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2025001",
+        "lines": [
+          {
+            "id": "seed-line-001-1",
+            "description": "Výuka angličtiny – prosinec",
+            "quantity": "4",
+            "unit": "hodina",
+            "unitPrice": "350"
+          }
+        ],
+        "note": "",
+        "totalHaler": 140000,
+        "createdAt": "2025-12-22T09:00:00.000Z",
+        "updatedAt": "2026-01-05T10:15:00.000Z",
+        "issuedAt": "2025-12-22T09:00:00.000Z",
+        "paidAt": "2026-01-05T10:15:00.000Z",
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-001",
+        "status": "paid",
+        "number": "2026001",
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-anna",
+        "studentName": "Anna Ukázková",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Jana Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "",
+          "dic": "",
+          "email": "jana.ukazkova@example.cz",
+          "phone": "+420 777 100 101"
+        },
+        "issueDate": "2026-01-05",
+        "dueDate": "2026-01-15",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026001",
+        "lines": [
+          {
+            "id": "seed-line-002-1",
+            "description": "Výuka angličtiny – leden",
+            "quantity": "4",
+            "unit": "hodina",
+            "unitPrice": "400"
+          }
+        ],
+        "note": "",
+        "totalHaler": 160000,
+        "createdAt": "2026-01-05T09:00:00.000Z",
+        "updatedAt": "2026-01-15T10:15:00.000Z",
+        "issuedAt": "2026-01-05T09:00:00.000Z",
+        "paidAt": "2026-01-15T10:15:00.000Z",
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-002",
+        "status": "issued",
+        "number": "2026002",
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-jakub",
+        "studentName": "Jakub Novák",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Jana Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "",
+          "dic": "",
+          "email": "jana.ukazkova@example.cz",
+          "phone": "+420 777 100 101"
+        },
+        "issueDate": "2026-01-20",
+        "dueDate": "2026-02-10",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026002",
+        "lines": [
+          {
+            "id": "seed-line-003-1",
+            "description": "Výuka angličtiny – Jakub",
+            "quantity": "4",
+            "unit": "hodina",
+            "unitPrice": "400"
+          }
+        ],
+        "note": "",
+        "totalHaler": 160000,
+        "createdAt": "2026-01-20T09:00:00.000Z",
+        "updatedAt": "2026-01-20T09:00:00.000Z",
+        "issuedAt": "2026-01-20T09:00:00.000Z",
+        "paidAt": null,
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-003",
+        "status": "paid",
+        "number": "2026003",
+        "payerId": "seed-payer-ema",
+        "studentId": "seed-student-ema",
+        "studentName": "Ema Svobodová",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Ema Svobodová",
+          "street": "Slunečná 7",
+          "city": "Olomouc",
+          "postalCode": "779 00",
+          "ico": "",
+          "dic": "",
+          "email": "ema.svobodova@example.cz",
+          "phone": "+420 777 100 103"
+        },
+        "issueDate": "2026-02-01",
+        "dueDate": "2026-02-20",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026003",
+        "lines": [
+          {
+            "id": "seed-line-004-1",
+            "description": "Individuální výuka – únor",
+            "quantity": "3",
+            "unit": "hodina",
+            "unitPrice": "450"
+          }
+        ],
+        "note": "",
+        "totalHaler": 135000,
+        "createdAt": "2026-02-01T09:00:00.000Z",
+        "updatedAt": "2026-02-20T10:15:00.000Z",
+        "issuedAt": "2026-02-01T09:00:00.000Z",
+        "paidAt": "2026-02-20T10:15:00.000Z",
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-004",
+        "status": "issued",
+        "number": "2026004",
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-anna",
+        "studentName": "Anna Ukázková",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Jana Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "",
+          "dic": "",
+          "email": "jana.ukazkova@example.cz",
+          "phone": "+420 777 100 101"
+        },
+        "issueDate": "2026-02-25",
+        "dueDate": "2026-03-10",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026004",
+        "lines": [
+          {
+            "id": "seed-line-005-1",
+            "description": "Výuka angličtiny – březen",
+            "quantity": "4",
+            "unit": "hodina",
+            "unitPrice": "400"
+          },
+          {
+            "id": "seed-line-005-2",
+            "description": "Konverzace navíc",
+            "quantity": "1.5",
+            "unit": "hodina",
+            "unitPrice": "450"
+          }
+        ],
+        "note": "",
+        "totalHaler": 227500,
+        "createdAt": "2026-02-25T09:00:00.000Z",
+        "updatedAt": "2026-02-25T09:00:00.000Z",
+        "issuedAt": "2026-02-25T09:00:00.000Z",
+        "paidAt": null,
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-005",
+        "status": "paid",
+        "number": "2026005",
+        "payerId": "seed-payer-petr",
+        "studentId": "seed-student-tomas",
+        "studentName": "Tomáš Dvořák",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Petr Svoboda",
+          "street": "Svobodova 8",
+          "city": "Praha",
+          "postalCode": "110 00",
+          "ico": "",
+          "dic": "",
+          "email": "petr.svoboda@example.cz",
+          "phone": "+420 777 100 102"
+        },
+        "issueDate": "2026-03-15",
+        "dueDate": "2026-03-25",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026005",
+        "lines": [
+          {
+            "id": "seed-line-006-1",
+            "description": "Výuka anglického jazyka",
+            "quantity": "3",
+            "unit": "hodina",
+            "unitPrice": "380"
+          }
+        ],
+        "note": "",
+        "totalHaler": 114000,
+        "createdAt": "2026-03-15T09:00:00.000Z",
+        "updatedAt": "2026-03-25T10:15:00.000Z",
+        "issuedAt": "2026-03-15T09:00:00.000Z",
+        "paidAt": "2026-03-25T10:15:00.000Z",
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-006",
+        "status": "paid",
+        "number": "2026006",
+        "payerId": "seed-payer-petr",
+        "studentId": "seed-student-klara",
+        "studentName": "Klára Pokorná",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Petr Svoboda",
+          "street": "Svobodova 8",
+          "city": "Praha",
+          "postalCode": "110 00",
+          "ico": "",
+          "dic": "",
+          "email": "petr.svoboda@example.cz",
+          "phone": "+420 777 100 102"
+        },
+        "issueDate": "2026-04-02",
+        "dueDate": "2026-04-12",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026006",
+        "lines": [
+          {
+            "id": "seed-line-007-1",
+            "description": "Výuka anglického jazyka",
+            "quantity": "2",
+            "unit": "hodina",
+            "unitPrice": "380"
+          }
+        ],
+        "note": "",
+        "totalHaler": 76000,
+        "createdAt": "2026-04-02T09:00:00.000Z",
+        "updatedAt": "2026-04-12T10:15:00.000Z",
+        "issuedAt": "2026-04-02T09:00:00.000Z",
+        "paidAt": "2026-04-12T10:15:00.000Z",
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-007",
+        "status": "issued",
+        "number": "2026007",
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-jakub",
+        "studentName": "Jakub Novák",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Jana Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "",
+          "dic": "",
+          "email": "jana.ukazkova@example.cz",
+          "phone": "+420 777 100 101"
+        },
+        "issueDate": "2026-04-20",
+        "dueDate": "2026-05-05",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026007",
+        "lines": [
+          {
+            "id": "seed-line-008-1",
+            "description": "Výuka angličtiny – Jakub",
+            "quantity": "4",
+            "unit": "hodina",
+            "unitPrice": "400"
+          }
+        ],
+        "note": "",
+        "totalHaler": 160000,
+        "createdAt": "2026-04-20T09:00:00.000Z",
+        "updatedAt": "2026-04-20T09:00:00.000Z",
+        "issuedAt": "2026-04-20T09:00:00.000Z",
+        "paidAt": null,
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-008",
+        "status": "paid",
+        "number": "2026008",
+        "payerId": "seed-payer-ema",
+        "studentId": "seed-student-ema",
+        "studentName": "Ema Svobodová",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Ema Svobodová",
+          "street": "Slunečná 7",
+          "city": "Olomouc",
+          "postalCode": "779 00",
+          "ico": "",
+          "dic": "",
+          "email": "ema.svobodova@example.cz",
+          "phone": "+420 777 100 103"
+        },
+        "issueDate": "2026-05-02",
+        "dueDate": "2026-05-15",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026008",
+        "lines": [
+          {
+            "id": "seed-line-009-1",
+            "description": "Individuální výuka – květen",
+            "quantity": "3",
+            "unit": "hodina",
+            "unitPrice": "450"
+          }
+        ],
+        "note": "",
+        "totalHaler": 135000,
+        "createdAt": "2026-05-02T09:00:00.000Z",
+        "updatedAt": "2026-05-15T10:15:00.000Z",
+        "issuedAt": "2026-05-02T09:00:00.000Z",
+        "paidAt": "2026-05-15T10:15:00.000Z",
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-009",
+        "status": "paid",
+        "number": "2026009",
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-anna",
+        "studentName": "Anna Ukázková",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Jana Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "",
+          "dic": "",
+          "email": "jana.ukazkova@example.cz",
+          "phone": "+420 777 100 101"
+        },
+        "issueDate": "2026-05-25",
+        "dueDate": "2026-06-10",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026009",
+        "lines": [
+          {
+            "id": "seed-line-010-1",
+            "description": "Výuka angličtiny – červen",
+            "quantity": "5",
+            "unit": "hodina",
+            "unitPrice": "400"
+          }
+        ],
+        "note": "",
+        "totalHaler": 200000,
+        "createdAt": "2026-05-25T09:00:00.000Z",
+        "updatedAt": "2026-06-10T10:15:00.000Z",
+        "issuedAt": "2026-05-25T09:00:00.000Z",
+        "paidAt": "2026-06-10T10:15:00.000Z",
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-010",
+        "status": "issued",
+        "number": "2026010",
+        "payerId": "seed-payer-petr",
+        "studentId": "seed-student-tomas",
+        "studentName": "Tomáš Dvořák",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Petr Svoboda",
+          "street": "Svobodova 8",
+          "city": "Praha",
+          "postalCode": "110 00",
+          "ico": "",
+          "dic": "",
+          "email": "petr.svoboda@example.cz",
+          "phone": "+420 777 100 102"
+        },
+        "issueDate": "2026-06-01",
+        "dueDate": "2026-06-15",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026010",
+        "lines": [
+          {
+            "id": "seed-line-011-1",
+            "description": "Výuka anglického jazyka",
+            "quantity": "4",
+            "unit": "hodina",
+            "unitPrice": "380"
+          }
+        ],
+        "note": "",
+        "totalHaler": 152000,
+        "createdAt": "2026-06-01T09:00:00.000Z",
+        "updatedAt": "2026-06-01T09:00:00.000Z",
+        "issuedAt": "2026-06-01T09:00:00.000Z",
+        "paidAt": null,
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-011",
+        "status": "paid",
+        "number": "2026011",
+        "payerId": "seed-payer-petr",
+        "studentId": "seed-student-klara",
+        "studentName": "Klára Pokorná",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Petr Svoboda",
+          "street": "Svobodova 8",
+          "city": "Praha",
+          "postalCode": "110 00",
+          "ico": "",
+          "dic": "",
+          "email": "petr.svoboda@example.cz",
+          "phone": "+420 777 100 102"
+        },
+        "issueDate": "2026-06-20",
+        "dueDate": "2026-07-05",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026011",
+        "lines": [
+          {
+            "id": "seed-line-012-1",
+            "description": "Výuka anglického jazyka",
+            "quantity": "2",
+            "unit": "hodina",
+            "unitPrice": "380"
+          }
+        ],
+        "note": "",
+        "totalHaler": 76000,
+        "createdAt": "2026-06-20T09:00:00.000Z",
+        "updatedAt": "2026-07-05T10:15:00.000Z",
+        "issuedAt": "2026-06-20T09:00:00.000Z",
+        "paidAt": "2026-07-05T10:15:00.000Z",
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-012",
+        "status": "issued",
+        "number": "2026012",
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-jakub",
+        "studentName": "Jakub Novák",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Jana Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "",
+          "dic": "",
+          "email": "jana.ukazkova@example.cz",
+          "phone": "+420 777 100 101"
+        },
+        "issueDate": "2026-07-18",
+        "dueDate": "2026-08-05",
+        "dueDateIsManual": true,
+        "paymentMethod": "cash",
+        "variableSymbol": "",
+        "lines": [
+          {
+            "id": "seed-line-013-1",
+            "description": "Výuka angličtiny – Jakub",
+            "quantity": "4",
+            "unit": "hodina",
+            "unitPrice": "400"
+          }
+        ],
+        "note": "Syntetická hotovostní faktura.",
+        "totalHaler": 160000,
+        "createdAt": "2026-07-18T09:00:00.000Z",
+        "updatedAt": "2026-07-18T09:00:00.000Z",
+        "issuedAt": "2026-07-18T09:00:00.000Z",
+        "paidAt": null,
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-013",
+        "status": "paid",
+        "number": "2026013",
+        "payerId": "seed-payer-ema",
+        "studentId": "seed-student-ema",
+        "studentName": "Ema Svobodová",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Ema Svobodová",
+          "street": "Slunečná 7",
+          "city": "Olomouc",
+          "postalCode": "779 00",
+          "ico": "",
+          "dic": "",
+          "email": "ema.svobodova@example.cz",
+          "phone": "+420 777 100 103"
+        },
+        "issueDate": "2026-08-01",
+        "dueDate": "2026-08-15",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026013",
+        "lines": [
+          {
+            "id": "seed-line-014-1",
+            "description": "Individuální výuka – srpen",
+            "quantity": "3",
+            "unit": "hodina",
+            "unitPrice": "450"
+          }
+        ],
+        "note": "",
+        "totalHaler": 135000,
+        "createdAt": "2026-08-01T09:00:00.000Z",
+        "updatedAt": "2026-08-15T10:15:00.000Z",
+        "issuedAt": "2026-08-01T09:00:00.000Z",
+        "paidAt": "2026-08-15T10:15:00.000Z",
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-014",
+        "status": "paid",
+        "number": "2026014",
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-anna",
+        "studentName": "Anna Ukázková",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Jana Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "",
+          "dic": "",
+          "email": "jana.ukazkova@example.cz",
+          "phone": "+420 777 100 101"
+        },
+        "issueDate": "2026-08-25",
+        "dueDate": "2026-09-10",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026014",
+        "lines": [
+          {
+            "id": "seed-line-015-1",
+            "description": "Výuka angličtiny – září",
+            "quantity": "5",
+            "unit": "hodina",
+            "unitPrice": "400"
+          }
+        ],
+        "note": "",
+        "totalHaler": 200000,
+        "createdAt": "2026-08-25T09:00:00.000Z",
+        "updatedAt": "2026-09-10T10:15:00.000Z",
+        "issuedAt": "2026-08-25T09:00:00.000Z",
+        "paidAt": "2026-09-10T10:15:00.000Z",
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-015",
+        "status": "issued",
+        "number": "2026015",
+        "payerId": "seed-payer-petr",
+        "studentId": "seed-student-tomas",
+        "studentName": "Tomáš Dvořák",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Petr Svoboda",
+          "street": "Svobodova 8",
+          "city": "Praha",
+          "postalCode": "110 00",
+          "ico": "",
+          "dic": "",
+          "email": "petr.svoboda@example.cz",
+          "phone": "+420 777 100 102"
+        },
+        "issueDate": "2026-09-05",
+        "dueDate": "2026-09-20",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026015",
+        "lines": [
+          {
+            "id": "seed-line-016-1",
+            "description": "Výuka anglického jazyka",
+            "quantity": "3",
+            "unit": "hodina",
+            "unitPrice": "380"
+          }
+        ],
+        "note": "",
+        "totalHaler": 114000,
+        "createdAt": "2026-09-05T09:00:00.000Z",
+        "updatedAt": "2026-09-05T09:00:00.000Z",
+        "issuedAt": "2026-09-05T09:00:00.000Z",
+        "paidAt": null,
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-016",
+        "status": "voided",
+        "number": "2026016",
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-anna",
+        "studentName": "Anna Ukázková",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Jana Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "",
+          "dic": "",
+          "email": "jana.ukazkova@example.cz",
+          "phone": "+420 777 100 101"
+        },
+        "issueDate": "2026-09-25",
+        "dueDate": "2026-10-10",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026016",
+        "lines": [
+          {
+            "id": "seed-line-017-1",
+            "description": "Stornovaná výuka – říjen",
+            "quantity": "4",
+            "unit": "hodina",
+            "unitPrice": "400"
+          }
+        ],
+        "note": "",
+        "totalHaler": 160000,
+        "createdAt": "2026-09-25T09:00:00.000Z",
+        "updatedAt": "2026-10-05T12:00:00.000Z",
+        "issuedAt": "2026-09-25T09:00:00.000Z",
+        "paidAt": null,
+        "voidedAt": "2026-10-05T12:00:00.000Z",
+        "voidReason": "Syntetické storno pro ověření přehledu."
+      },
+      {
+        "id": "seed-invoice-017",
+        "status": "issued",
+        "number": "2026017",
+        "payerId": "seed-payer-ema",
+        "studentId": "seed-student-ema",
+        "studentName": "Ema Svobodová",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Ema Svobodová",
+          "street": "Slunečná 7",
+          "city": "Olomouc",
+          "postalCode": "779 00",
+          "ico": "",
+          "dic": "",
+          "email": "ema.svobodova@example.cz",
+          "phone": "+420 777 100 103"
+        },
+        "issueDate": "2026-10-01",
+        "dueDate": "2026-10-15",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026017",
+        "lines": [
+          {
+            "id": "seed-line-018-1",
+            "description": "Individuální výuka – říjen",
+            "quantity": "3",
+            "unit": "hodina",
+            "unitPrice": "450"
+          }
+        ],
+        "note": "",
+        "totalHaler": 135000,
+        "createdAt": "2026-10-01T09:00:00.000Z",
+        "updatedAt": "2026-10-01T09:00:00.000Z",
+        "issuedAt": "2026-10-01T09:00:00.000Z",
+        "paidAt": null,
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-018",
+        "status": "issued",
+        "number": "2026018",
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-jakub",
+        "studentName": "Jakub Novák",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Jana Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "",
+          "dic": "",
+          "email": "jana.ukazkova@example.cz",
+          "phone": "+420 777 100 101"
+        },
+        "issueDate": "2026-10-20",
+        "dueDate": "2026-11-05",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026018",
+        "lines": [
+          {
+            "id": "seed-line-019-1",
+            "description": "Výuka angličtiny – Jakub",
+            "quantity": "4",
+            "unit": "hodina",
+            "unitPrice": "400"
+          }
+        ],
+        "note": "",
+        "totalHaler": 160000,
+        "createdAt": "2026-10-20T09:00:00.000Z",
+        "updatedAt": "2026-10-20T09:00:00.000Z",
+        "issuedAt": "2026-10-20T09:00:00.000Z",
+        "paidAt": null,
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-019",
+        "status": "paid",
+        "number": "2026019",
+        "payerId": "seed-payer-petr",
+        "studentId": "seed-student-tomas",
+        "studentName": "Tomáš Dvořák",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Petr Svoboda",
+          "street": "Svobodova 8",
+          "city": "Praha",
+          "postalCode": "110 00",
+          "ico": "",
+          "dic": "",
+          "email": "petr.svoboda@example.cz",
+          "phone": "+420 777 100 102"
+        },
+        "issueDate": "2026-11-02",
+        "dueDate": "2026-11-15",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026019",
+        "lines": [
+          {
+            "id": "seed-line-020-1",
+            "description": "Výuka anglického jazyka",
+            "quantity": "3",
+            "unit": "hodina",
+            "unitPrice": "380"
+          }
+        ],
+        "note": "",
+        "totalHaler": 114000,
+        "createdAt": "2026-11-02T09:00:00.000Z",
+        "updatedAt": "2026-11-15T10:15:00.000Z",
+        "issuedAt": "2026-11-02T09:00:00.000Z",
+        "paidAt": "2026-11-15T10:15:00.000Z",
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-020",
+        "status": "paid",
+        "number": "2026020",
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-anna",
+        "studentName": "Anna Ukázková",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Jana Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "",
+          "dic": "",
+          "email": "jana.ukazkova@example.cz",
+          "phone": "+420 777 100 101"
+        },
+        "issueDate": "2026-11-25",
+        "dueDate": "2026-12-10",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026020",
+        "lines": [
+          {
+            "id": "seed-line-021-1",
+            "description": "Výuka angličtiny – prosinec",
+            "quantity": "5",
+            "unit": "hodina",
+            "unitPrice": "400"
+          }
+        ],
+        "note": "",
+        "totalHaler": 200000,
+        "createdAt": "2026-11-25T09:00:00.000Z",
+        "updatedAt": "2026-12-10T10:15:00.000Z",
+        "issuedAt": "2026-11-25T09:00:00.000Z",
+        "paidAt": "2026-12-10T10:15:00.000Z",
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-021",
+        "status": "issued",
+        "number": "2026021",
+        "payerId": "seed-payer-ema",
+        "studentId": "seed-student-ema",
+        "studentName": "Ema Svobodová",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Ema Svobodová",
+          "street": "Slunečná 7",
+          "city": "Olomouc",
+          "postalCode": "779 00",
+          "ico": "",
+          "dic": "",
+          "email": "ema.svobodova@example.cz",
+          "phone": "+420 777 100 103"
+        },
+        "issueDate": "2026-12-01",
+        "dueDate": "2026-12-15",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026021",
+        "lines": [
+          {
+            "id": "seed-line-022-1",
+            "description": "Individuální výuka – prosinec",
+            "quantity": "3",
+            "unit": "hodina",
+            "unitPrice": "450"
+          }
+        ],
+        "note": "",
+        "totalHaler": 135000,
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "updatedAt": "2026-12-01T09:00:00.000Z",
+        "issuedAt": "2026-12-01T09:00:00.000Z",
+        "paidAt": null,
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-draft-001",
+        "status": "draft",
+        "number": null,
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-anna",
+        "studentName": null,
+        "supplier": null,
+        "buyer": null,
+        "issueDate": "2026-12-20",
+        "dueDate": "2026-12-27",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "",
+        "lines": [
+          {
+            "id": "seed-line-023-1",
+            "description": "Výuka angličtiny – koncept",
+            "quantity": "4",
+            "unit": "hodina",
+            "unitPrice": "400"
+          }
+        ],
+        "note": "Syntetický koncept pro ověření přehledu.",
+        "totalHaler": null,
+        "createdAt": "2026-12-20T09:00:00.000Z",
+        "updatedAt": "2026-12-20T09:00:00.000Z",
+        "issuedAt": null,
+        "paidAt": null,
+        "voidedAt": null,
+        "voidReason": ""
+      },
+      {
+        "id": "seed-invoice-022",
+        "status": "issued",
+        "number": "2026022",
+        "payerId": "seed-payer-jana",
+        "studentId": "seed-student-anna",
+        "studentName": "Anna Ukázková",
+        "supplier": {
+          "name": "Mgr. Adéla Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "12345678",
+          "dic": "",
+          "email": "adela.ukazkova@example.cz",
+          "phone": "+420 777 123 456",
+          "bankAccount": "19-2000145399/0800",
+          "iban": "CZ6508000000192000145399",
+          "logoDataUrl": null
+        },
+        "buyer": {
+          "name": "Jana Ukázková",
+          "street": "Ukázková 12",
+          "city": "Brno",
+          "postalCode": "602 00",
+          "ico": "",
+          "dic": "",
+          "email": "jana.ukazkova@example.cz",
+          "phone": "+420 777 100 101"
+        },
+        "issueDate": "2026-12-28",
+        "dueDate": "2027-01-05",
+        "dueDateIsManual": true,
+        "paymentMethod": "bank_transfer",
+        "variableSymbol": "2026022",
+        "lines": [
+          {
+            "id": "seed-line-024-1",
+            "description": "Výuka angličtiny – leden",
+            "quantity": "4",
+            "unit": "hodina",
+            "unitPrice": "400"
+          }
+        ],
+        "note": "",
+        "totalHaler": 160000,
+        "createdAt": "2026-12-28T09:00:00.000Z",
+        "updatedAt": "2026-12-28T09:00:00.000Z",
+        "issuedAt": "2026-12-28T09:00:00.000Z",
+        "paidAt": null,
+        "voidedAt": null,
+        "voidReason": ""
+      }
+    ],
+    "financeMonths": [
+      {
+        "id": "2026-02",
+        "year": 2026,
+        "month": 2,
+        "mandatoryPaymentsHaler": 300000,
+        "personalExpensesHaler": 200000,
+        "updatedAt": "2026-02-28T18:00:00.000Z"
+      },
+      {
+        "id": "2026-03",
+        "year": 2026,
+        "month": 3,
+        "mandatoryPaymentsHaler": 600000,
+        "personalExpensesHaler": 700000,
+        "updatedAt": "2026-03-31T18:00:00.000Z"
+      },
+      {
+        "id": "2026-09",
+        "year": 2026,
+        "month": 9,
+        "mandatoryPaymentsHaler": 150000,
+        "personalExpensesHaler": 100000,
+        "updatedAt": "2026-09-30T18:00:00.000Z"
+      },
+      {
+        "id": "2026-11",
+        "year": 2026,
+        "month": 11,
+        "mandatoryPaymentsHaler": 280000,
+        "personalExpensesHaler": 0,
+        "updatedAt": "2026-11-30T18:00:00.000Z"
+      }
+    ],
+    "meta": {
+      "lastBackupAt": "2026-12-31T12:00:00.000Z"
+    }
+  }
+}

@@ -200,6 +200,7 @@ npm run typecheck      # tsc --noEmit
 npm run lint           # ESLint
 npm run test           # unit testy (Vitest)
 npm run test:e2e       # E2E testy (Playwright, Chromium)
+npm run seed           # vygeneruje syntetický seed pro aktuální rok do seeds/
 npm run verify         # typecheck + lint + unit testy + build
 npm run deploy:pages   # volitelně: build pro GitHub Pages a publikace do větve gh-pages
 ```
@@ -229,11 +230,27 @@ E2E testy spustí vlastní server na portu 47822 (`node scripts/serve.mjs --ensu
 - zálohu (verze 4, včetně importu starších verzí 2 a 3) a obnovu v čistém profilu prohlížeče,
 - zachování dat po zavření a znovuotevření prohlížeče (restart prohlížeče se stejným profilem).
 
+### Syntetická data pro ruční testování (seed)
+
+Ve složce `seeds/` je připravený seed `synthetic-faktury-2026.json` se smyšlenými odběrateli, studenty, lekcemi, fakturami a měsíčními kalkulacemi. Je to běžná záloha formátu verze 4, takže ho načtete přes **Nastavení → Obnovit ze zálohy** (předtím si stáhněte zálohu svých skutečných dat – obnova je nahradí). Očekávané hodnoty a popis dat jsou v [`seeds/README.md`](seeds/README.md).
+
+Seed lze kdykoli znovu vygenerovat nebo posunout do jiného roku:
+
+```powershell
+npm run seed                       # aktuální rok → seeds/synthetic-faktury-RRRR.json
+npm run seed -- --year 2027        # jiný rok
+npm run seed -- --year 2027 --out seeds/vlastni.json
+```
+
+Generátor `scripts/generate-seed.mjs` je bez závislostí a snadno rozšiřitelný. Všechny soubory ve `seeds/` kontroluje unit test `src/domain/seed.test.ts` pomocí stejné validace jako skutečná záloha.
+
 ### Struktura projektu
 
 ```
 start.cmd                    jedno kliknutí: příprava, build, server, prohlížeč
 scripts/serve.mjs            lokální statický server, health endpoint, kontrola portu, --ensure-build
+scripts/generate-seed.mjs    generátor syntetických dat (záloha verze 4) do složky seeds/
+seeds/                       uložené syntetické seedy a jejich dokumentace
 src/
   app/                       router, layout, chybové stránky
   assets/fonts/              Source Sans 3 (TTF) + licence OFL
