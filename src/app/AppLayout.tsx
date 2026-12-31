@@ -9,6 +9,7 @@ import {
   Receipt,
   Settings,
   UsersRound,
+  Wallet,
   X,
 } from 'lucide-react';
 import { APP_VERSION } from '../domain/constants';
@@ -16,6 +17,7 @@ import { ToastProvider } from '../components/Toast';
 
 const NAV_ITEMS = [
   { to: '/faktury', label: 'Faktury', icon: FileText },
+  { to: '/finance', label: 'Finance', icon: Wallet },
   { to: '/vyuka', label: 'Výuka', icon: BookOpenCheck },
   { to: '/studenti', label: 'Studenti', icon: GraduationCap },
   { to: '/odberatele', label: 'Odběratelé', icon: UsersRound },

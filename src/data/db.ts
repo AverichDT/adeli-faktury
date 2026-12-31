@@ -1,5 +1,12 @@
 import Dexie, { type Table } from 'dexie';
-import type { Invoice, Lesson, Payer, Student, SupplierSettings } from '../domain/types';
+import type {
+  FinanceMonth,
+  Invoice,
+  Lesson,
+  Payer,
+  Student,
+  SupplierSettings,
+} from '../domain/types';
 
 export interface MetaRow {
   key: string;
@@ -12,6 +19,7 @@ export class FakturyDatabase extends Dexie {
   students!: Table<Student, string>;
   invoices!: Table<Invoice, string>;
   lessons!: Table<Lesson, string>;
+  financeMonths!: Table<FinanceMonth, string>;
   meta!: Table<MetaRow, string>;
 
   constructor(name = 'adeli-faktury') {
@@ -70,6 +78,27 @@ export class FakturyDatabase extends Dexie {
           .modify((invoice: Record<string, unknown>) => {
             if (invoice.paidAt === undefined) invoice.paidAt = null;
             delete invoice.supplyDate;
+          });
+      });
+
+    // Version 4 (app 2.2.0): optional lesson notes and saved monthly finance
+    // calculator inputs.
+    this.version(4)
+      .stores({
+        settings: 'id',
+        payers: 'id, name, archivedAt, updatedAt',
+        students: 'id, name, payerId, status, updatedAt',
+        invoices: 'id, status, &number, payerId, studentId, issueDate, createdAt, updatedAt',
+        lessons: 'id, studentId, taughtAt',
+        financeMonths: 'id, year',
+        meta: 'key',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('lessons')
+          .toCollection()
+          .modify((lesson: Record<string, unknown>) => {
+            if (typeof lesson.note !== 'string') lesson.note = '';
           });
       });
   }

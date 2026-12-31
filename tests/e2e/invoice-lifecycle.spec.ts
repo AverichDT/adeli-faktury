@@ -298,8 +298,8 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   await backupDownload.saveAs(backupPath);
   const backup = JSON.parse(await readFile(backupPath, 'utf8'));
   expect(backup.format).toBe('adeli-faktura-backup');
-  expect(backup.version).toBe(3);
-  expect(backup.appVersion).toBe('2.1.0');
+  expect(backup.version).toBe(4);
+  expect(backup.appVersion).toBe('2.2.0');
   expect(backup.data.settings.name).toBe(SUPPLIER.name);
   expect(backup.data.payers).toHaveLength(1);
   expect(backup.data.payers[0].name).toBe(PAYER.name);
@@ -307,6 +307,7 @@ test('životní cyklus faktury: nastavení, vystavení, PDF, storno, podobná fa
   expect(backup.data.students[0].name).toBe(STUDENT.name);
   expect(backup.data.students[0].payerId).toBe(backup.data.payers[0].id);
   expect(backup.data.lessons).toEqual([]);
+  expect(backup.data.financeMonths).toEqual([]);
   expect(backup.data.invoices).toHaveLength(2);
   expect(backup.data.invoices.map((invoice: { number: string }) => invoice.number).sort()).toEqual(
     [firstNumber, secondNumber].sort(),

@@ -4,8 +4,19 @@ import {
   BACKUP_VERSION,
   DEFAULT_DUE_DAYS,
   DEFAULT_UNIT,
+  LIMITS,
 } from '../domain/constants';
-import { normalizeLessonHours, validateLessonHours } from '../domain/attendance';
+import {
+  normalizeLessonHours,
+  normalizeLessonNote,
+  validateLessonHours,
+  validateLessonNote,
+} from '../domain/attendance';
+import {
+  financeMonthId,
+  isValidFinanceMonth,
+  isValidFinanceYear,
+} from '../domain/finance';
 import { czechAccountToIban, validateAndNormalizeBankDetails } from '../domain/bank';
 import { addDaysIso, currentYear, todayIso } from '../domain/dates';
 import { ValidationError } from '../domain/errors';
@@ -15,6 +26,7 @@ import { allocateInvoiceNumber, resolveVariableSymbol } from '../domain/numberin
 import { parseBackupFile } from '../domain/backup';
 import type {
   BackupFile,
+  FinanceMonth,
   Invoice,
   InvoiceFormValues,
   InvoiceLine,
@@ -293,15 +305,29 @@ export async function createPayerFromStudent(
 /* Lessons (výuka)                                                     */
 /* ------------------------------------------------------------------ */
 
+export interface AddLessonOptions {
+  /** Optional short note; only the detailed student form supplies it. */
+  note?: string;
+  /** Injectable clock used by tests. */
+  now?: Date;
+}
+
 /** Records one taught lesson; taughtAt is set to "now" and the balance drops. */
 export async function addLesson(
   studentId: string,
   hours: string,
-  now = new Date(),
+  options: AddLessonOptions = {},
 ): Promise<Lesson> {
+  const issues: { path: string; message: string }[] = [];
   const hoursError = validateLessonHours(hours);
-  if (hoursError) throw new ValidationError([{ path: 'hours', message: hoursError }]);
+  if (hoursError) issues.push({ path: 'hours', message: hoursError });
+  const noteError = validateLessonNote(options.note);
+  if (noteError) issues.push({ path: 'note', message: noteError });
+  if (issues.length > 0) throw new ValidationError(issues);
+
   const normalizedHours = normalizeLessonHours(hours);
+  const normalizedNote = normalizeLessonNote(options.note);
+  const now = options.now ?? new Date();
 
   return db.transaction('rw', db.students, db.lessons, async () => {
     const student = await db.students.get(studentId);
@@ -314,6 +340,7 @@ export async function addLesson(
       studentId,
       taughtAt: now.toISOString(),
       hours: normalizedHours,
+      note: normalizedNote,
     };
     await db.lessons.put(lesson);
     return lesson;
@@ -326,6 +353,51 @@ export async function removeLesson(lessonId: string): Promise<void> {
     const existing = await db.lessons.get(lessonId);
     if (!existing) throw new Error('Lekce nebyla nalezena. Možná byla mezitím odebrána.');
     await db.lessons.delete(lessonId);
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Monthly finance calculator                                          */
+/* ------------------------------------------------------------------ */
+
+export interface FinanceMonthValues {
+  mandatoryPaymentsHaler: number;
+  personalExpensesHaler: number;
+}
+
+/** Saves (or replaces) the calculator inputs for one calendar month. */
+export async function saveFinanceMonth(
+  year: number,
+  month: number,
+  values: FinanceMonthValues,
+): Promise<FinanceMonth> {
+  const issues: { path: string; message: string }[] = [];
+  if (!isValidFinanceYear(year) || !isValidFinanceMonth(month)) {
+    issues.push({ path: 'month', message: 'Zvolte platný rok a měsíc.' });
+  }
+  const validateAmount = (value: number, path: string) => {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      issues.push({ path, message: 'Částka musí být nezáporná a v haléřích.' });
+    } else if (value > LIMITS.maxFinanceAmountHaler) {
+      issues.push({ path, message: 'Zadaná částka je příliš vysoká.' });
+    }
+  };
+  validateAmount(values.mandatoryPaymentsHaler, 'mandatoryPayments');
+  validateAmount(values.personalExpensesHaler, 'personalExpenses');
+  if (issues.length > 0) throw new ValidationError(issues);
+
+  const id = financeMonthId(year, month);
+  return db.transaction('rw', db.financeMonths, async () => {
+    const row: FinanceMonth = {
+      id,
+      year,
+      month,
+      mandatoryPaymentsHaler: values.mandatoryPaymentsHaler,
+      personalExpensesHaler: values.personalExpensesHaler,
+      updatedAt: new Date().toISOString(),
+    };
+    await db.financeMonths.put(row);
+    return row;
   });
 }
 
@@ -628,7 +700,7 @@ export async function duplicateInvoiceAsDraft(sourceId: string): Promise<Invoice
 export async function createAndStoreBackup(): Promise<BackupFile> {
   return db.transaction(
     'rw',
-    [db.settings, db.payers, db.students, db.lessons, db.invoices, db.meta],
+    [db.settings, db.payers, db.students, db.lessons, db.invoices, db.financeMonths, db.meta],
     async () => {
       const exportedAt = new Date().toISOString();
       const settings = (await db.settings.get('supplier')) ?? null;
@@ -636,6 +708,7 @@ export async function createAndStoreBackup(): Promise<BackupFile> {
       const students = await db.students.toArray();
       const lessons = await db.lessons.toArray();
       const invoices = await db.invoices.toArray();
+      const financeMonths = await db.financeMonths.toArray();
       const backup: BackupFile = {
         format: BACKUP_FORMAT,
         version: BACKUP_VERSION,
@@ -647,6 +720,7 @@ export async function createAndStoreBackup(): Promise<BackupFile> {
           students,
           lessons,
           invoices,
+          financeMonths,
           meta: { lastBackupAt: exportedAt },
         },
       };
@@ -666,20 +740,28 @@ export async function restoreBackup(input: unknown): Promise<BackupFile> {
   if (!parsed.ok) throw new Error(parsed.errors.join(' '));
   const backup = parsed.backup;
 
-  await db.transaction('rw', [db.settings, db.payers, db.students, db.lessons, db.invoices, db.meta], async () => {
-    await db.settings.clear();
-    await db.payers.clear();
-    await db.students.clear();
-    await db.lessons.clear();
-    await db.invoices.clear();
-    await db.meta.clear();
-    if (backup.data.settings) await db.settings.put(backup.data.settings);
-    if (backup.data.payers.length > 0) await db.payers.bulkPut(backup.data.payers);
-    if (backup.data.students.length > 0) await db.students.bulkPut(backup.data.students);
-    if (backup.data.lessons.length > 0) await db.lessons.bulkPut(backup.data.lessons);
-    if (backup.data.invoices.length > 0) await db.invoices.bulkPut(backup.data.invoices);
-    await db.meta.put({ key: 'lastBackupAt', value: backup.data.meta.lastBackupAt });
-  });
+  await db.transaction(
+    'rw',
+    [db.settings, db.payers, db.students, db.lessons, db.invoices, db.financeMonths, db.meta],
+    async () => {
+      await db.settings.clear();
+      await db.payers.clear();
+      await db.students.clear();
+      await db.lessons.clear();
+      await db.invoices.clear();
+      await db.financeMonths.clear();
+      await db.meta.clear();
+      if (backup.data.settings) await db.settings.put(backup.data.settings);
+      if (backup.data.payers.length > 0) await db.payers.bulkPut(backup.data.payers);
+      if (backup.data.students.length > 0) await db.students.bulkPut(backup.data.students);
+      if (backup.data.lessons.length > 0) await db.lessons.bulkPut(backup.data.lessons);
+      if (backup.data.invoices.length > 0) await db.invoices.bulkPut(backup.data.invoices);
+      if (backup.data.financeMonths.length > 0) {
+        await db.financeMonths.bulkPut(backup.data.financeMonths);
+      }
+      await db.meta.put({ key: 'lastBackupAt', value: backup.data.meta.lastBackupAt });
+    },
+  );
 
   return backup;
 }

@@ -8,6 +8,14 @@ _(žádné otevřené položky)_
 
 ## Hotovo
 
+### Verze 2.2.0
+
+- [x] **Finanční dashboard** – měsíční přehled fakturovaných částek a hodin podle data splatnosti, kumulativní roční přehled a měsíční kalkulačka s ukládáním povinných odvodů a osobních výdajů.
+- [x] **Poznámka k lekci** – krátká nepovinná poznámka při podrobném zadání lekce v kartě studenta (ne u rychlého „+1 h“ v přehledu Výuka).
+- [x] **Celková částka u studenta** – kumulativní finanční hodnota všech vystavených a zaplacených faktur studenta bez konceptů a stornovaných.
+
+### Verze 2.1.0
+
 Všechny níže uvedené položky jsou hotové ve verzi aplikace **2.1.0**.
 
 - [x] **E-mail studenta** – student má atribut `email` (e-mailová adresa, kterou používá pro přístup ke Google Disku učitele). Zobrazuje se v kartě studenta a hledání.

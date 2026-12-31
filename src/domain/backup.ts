@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { validateLessonHours } from './attendance';
+import { validateLessonHours, validateLessonNote } from './attendance';
 import { BACKUP_FORMAT, BACKUP_VERSION, LIMITS } from './constants';
 import { isIsoDate } from './dates';
+import { isValidFinanceMonthRow } from './finance';
 import { calculateTotalHaler, countDecimalPlaces, parseDecimal } from './money';
 import { validateVariableSymbol } from './numbering';
 import type { BackupFile, Invoice, StudentStatus, SupplierSettings } from './types';
@@ -75,11 +76,24 @@ const studentV2Schema = z.object({
   archivedAt: z.string().nullable(),
 });
 
-const lessonSchema = z.object({
+const lessonV3Schema = z.object({
   id: z.string().min(1),
   studentId: z.string().min(1),
   taughtAt: z.string(),
   hours: z.string(),
+});
+
+const lessonSchema = lessonV3Schema.extend({
+  note: z.string().max(LIMITS.maxLessonNote),
+});
+
+const financeMonthSchema = z.object({
+  id: z.string().min(1),
+  year: z.number().int().min(1).max(9999),
+  month: z.number().int().min(1).max(12),
+  mandatoryPaymentsHaler: z.number().int().min(0).max(LIMITS.maxFinanceAmountHaler),
+  personalExpensesHaler: z.number().int().min(0).max(LIMITS.maxFinanceAmountHaler),
+  updatedAt: z.string(),
 });
 
 const invoiceLineSchema = z.object({
@@ -123,7 +137,7 @@ const invoiceV2Schema = invoiceBaseSchema.extend({
   supplyDate: z.string(),
 });
 
-const backupV3Schema = z.object({
+const backupV4Schema = z.object({
   format: z.literal(BACKUP_FORMAT),
   version: z.literal(BACKUP_VERSION),
   exportedAt: z.string(),
@@ -133,6 +147,24 @@ const backupV3Schema = z.object({
     payers: z.array(payerV3Schema),
     students: z.array(studentV3Schema),
     lessons: z.array(lessonSchema),
+    invoices: z.array(invoiceV3Schema),
+    financeMonths: z.array(financeMonthSchema),
+    meta: z.object({
+      lastBackupAt: z.string().nullable(),
+    }),
+  }),
+});
+
+const backupV3Schema = z.object({
+  format: z.literal(BACKUP_FORMAT),
+  version: z.literal(3),
+  exportedAt: z.string(),
+  appVersion: z.string(),
+  data: z.object({
+    settings: supplierSettingsSchema.nullable(),
+    payers: z.array(payerV3Schema),
+    students: z.array(studentV3Schema),
+    lessons: z.array(lessonV3Schema),
     invoices: z.array(invoiceV3Schema),
     meta: z.object({
       lastBackupAt: z.string().nullable(),
@@ -149,7 +181,7 @@ const backupV2Schema = z.object({
     settings: supplierSettingsSchema.nullable(),
     payers: z.array(payerV2Schema),
     students: z.array(studentV2Schema),
-    lessons: z.array(lessonSchema),
+    lessons: z.array(lessonV3Schema),
     invoices: z.array(invoiceV2Schema),
     meta: z.object({
       lastBackupAt: z.string().nullable(),
@@ -158,6 +190,25 @@ const backupV2Schema = z.object({
 });
 
 type BackupV2 = z.infer<typeof backupV2Schema>;
+type BackupV3 = z.infer<typeof backupV3Schema>;
+
+function migrateBackupV3(raw: BackupV3): BackupFile {
+  return {
+    format: raw.format,
+    version: BACKUP_VERSION,
+    exportedAt: raw.exportedAt,
+    appVersion: raw.appVersion,
+    data: {
+      settings: raw.data.settings,
+      payers: raw.data.payers,
+      students: raw.data.students,
+      lessons: raw.data.lessons.map((lesson) => ({ ...lesson, note: '' })),
+      invoices: raw.data.invoices,
+      financeMonths: [],
+      meta: raw.data.meta,
+    },
+  };
+}
 
 function migrateBackupV2(raw: BackupV2): BackupFile {
   return {
@@ -184,7 +235,7 @@ function migrateBackupV2(raw: BackupV2): BackupFile {
         createdAt: student.createdAt,
         updatedAt: student.updatedAt,
       })),
-      lessons: raw.data.lessons,
+      lessons: raw.data.lessons.map((lesson) => ({ ...lesson, note: '' })),
       invoices: raw.data.invoices.map((invoice) => {
         const withoutSupplyDate: Partial<typeof invoice> = { ...invoice };
         delete withoutSupplyDate.supplyDate;
@@ -193,6 +244,7 @@ function migrateBackupV2(raw: BackupV2): BackupFile {
           paidAt: null,
         };
       }),
+      financeMonths: [],
       meta: raw.data.meta,
     },
   };
@@ -362,6 +414,22 @@ export function validateBackupSemantics(backup: BackupFile): string[] {
     }
     const hoursError = validateLessonHours(lesson.hours);
     if (hoursError) errors.push(`Lekce ${lesson.id}: ${hoursError}`);
+    const noteError = validateLessonNote(lesson.note);
+    if (noteError) errors.push(`Lekce ${lesson.id}: ${noteError}`);
+  }
+
+  const financeMonthIds = new Set<string>();
+  for (const row of backup.data.financeMonths) {
+    if (financeMonthIds.has(row.id)) {
+      errors.push(`Duplicitní měsíc kalkulačky: ${row.id}.`);
+    }
+    financeMonthIds.add(row.id);
+    if (!isValidFinanceMonthRow(row)) {
+      errors.push(`Kalkulace ${row.id}: neplatný rok, měsíc nebo identifikátor.`);
+    }
+    if (!isValidTimestamp(row.updatedAt)) {
+      errors.push(`Kalkulace ${row.id}: neplatné datum uložení.`);
+    }
   }
 
   const refs: BackupReferences = { payerIds, studentIds };
@@ -406,14 +474,20 @@ function formatSchemaIssues(error: z.ZodError): string[] {
 export function parseBackupFile(input: unknown): BackupParseResult {
   let backup: BackupFile;
 
-  if (typeof input === 'object' && input !== null && (input as { version?: unknown }).version === 2) {
+  const version =
+    typeof input === 'object' && input !== null ? (input as { version?: unknown }).version : undefined;
+  if (version === 2) {
     const parsed = backupV2Schema.safeParse(input);
     if (!parsed.success) return { ok: false, errors: formatSchemaIssues(parsed.error) };
     backup = migrateBackupV2(parsed.data);
-  } else {
+  } else if (version === 3) {
     const parsed = backupV3Schema.safeParse(input);
     if (!parsed.success) return { ok: false, errors: formatSchemaIssues(parsed.error) };
-    backup = parsed.data as BackupFile;
+    backup = migrateBackupV3(parsed.data);
+  } else {
+    const parsed = backupV4Schema.safeParse(input);
+    if (!parsed.success) return { ok: false, errors: formatSchemaIssues(parsed.error) };
+    backup = parsed.data;
   }
 
   const semanticErrors = validateBackupSemantics(backup);

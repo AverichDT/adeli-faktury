@@ -2,8 +2,8 @@ import Dexie from 'dexie';
 import { describe, expect, it } from 'vitest';
 import { FakturyDatabase } from './db';
 
-describe('IndexedDB migration from version 2 to 3', () => {
-  it('backfills new fields, maps archived students to ended and removes supplyDate', async () => {
+describe('IndexedDB migration from version 2 to 4', () => {
+  it('backfills new fields, maps archived students to ended, removes supplyDate and adds lesson notes', async () => {
     const name = `adeli-migration-${Date.now()}`;
     const legacy = new Dexie(name);
     legacy.version(2).stores({
@@ -78,6 +78,12 @@ describe('IndexedDB migration from version 2 to 3', () => {
       voidedAt: null,
       voidReason: '',
     });
+    await legacy.table('lessons').put({
+      id: 'lesson-1',
+      studentId: 'student-active',
+      taughtAt: '2026-12-10T15:00:00.000Z',
+      hours: '1.5',
+    });
     legacy.close();
 
     const migrated = new FakturyDatabase(name);
@@ -107,6 +113,10 @@ describe('IndexedDB migration from version 2 to 3', () => {
     expect(invoice.paidAt).toBeNull();
     expect(invoice).not.toHaveProperty('supplyDate');
     expect(invoice.status).toBe('issued');
+
+    const lesson = await migrated.lessons.get('lesson-1');
+    expect(lesson).toMatchObject({ hours: '1.5', note: '' });
+    expect(await migrated.financeMonths.count()).toBe(0);
 
     migrated.close();
     await Dexie.delete(name);
