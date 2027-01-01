@@ -112,10 +112,12 @@ přes Gmail** (do `localStorage` daného prohlížeče) nebo dodat při buildu p
 1. Spusťte `start.cmd` (nebo nechte okno se serverem otevřené a aplikaci jen otevřete v prohlížeči).
 2. **Odběratelé → Nový odběratel** – zadejte, kdo faktury hradí (jméno, adresa, nepovinně IČO/DIČ, e-mail, telefon). Nepovinně můžete vyplnit i **výchozí popis řádku faktury** a **výchozí cenu za jednotku**, které se použijí u nové faktury tohoto odběratele.
 3. **Studenti → Nový student** – zadejte jméno studenta, nepovinně e-mail a datum narození, zvolte stav (*Pravidelný*, *Nepravidelný*, *Pauza*, *Ukončeno*) a výchozího odběratele:
-   - existující odběratel ze seznamu,
    - „Student hradí sám – vytvořit odběratele“ (jméno odběratele se převezme ze studenta, dokud ho ručně nezměníte),
    - „Hradí jiná osoba – vytvořit odběratele“,
+   - existující odběratel ze seznamu,
    - nebo „Zatím neurčeno“ (odběratele lze doplnit později v kartě studenta tlačítkem „Vytvořit odběratele ze studenta“).
+
+   Při vytváření nového odběratele ve stejném formuláři vyplníte stejné údaje jako v samostatném formuláři odběratele – včetně nepovinného výchozího popisu řádku faktury, výchozí ceny za jednotku a interní poznámky.
 4. **Faktury → Nová faktura**:
    - vyberte studenta (nebo ho přidejte tlačítkem „Nový student“ přímo v editoru) – výchozí odběratel studenta se předvyplní,
    - v případě potřeby vyberte jiného odběratele (nebo ho přidejte tlačítkem „Nový odběratel“; při vybraném studentovi nabídne tlačítko „Student hradí sám – převzít jméno“); pokud má odběratel výchozí řádek, první položka se jím předvyplní (ručně upravenou položku už aplikace nepřepisuje),
