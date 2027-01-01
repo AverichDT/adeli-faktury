@@ -1,8 +1,9 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from './app/AppLayout';
 import { NotFoundPage, RouteErrorPage } from './app/RoutePages';
 import { VyukaPage } from './features/attendance/VyukaPage';
 import { FinancePage } from './features/finance/FinancePage';
+import { HomePage } from './features/home/HomePage';
 import { InvoiceDetailPage } from './features/invoices/InvoiceDetailPage';
 import { InvoiceEditorPage } from './features/invoices/InvoiceEditorPage';
 import { InvoicesPage } from './features/invoices/InvoicesPage';
@@ -27,7 +28,7 @@ export const router = createBrowserRouter(
       element: <AppLayout />,
       errorElement: <RouteErrorPage />,
       children: [
-        { index: true, element: <Navigate to="/faktury" replace /> },
+        { index: true, element: <HomePage /> },
         { path: 'faktury', element: <InvoicesPage /> },
         { path: 'faktury/nova', element: <InvoiceEditorPage /> },
         { path: 'faktury/:id', element: <InvoiceDetailPage /> },

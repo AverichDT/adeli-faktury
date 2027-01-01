@@ -91,7 +91,7 @@ export function SettingsBackupCard({ fileInputRef }: SettingsBackupCardProps) {
     : null;
 
   return (
-    <section className="card settings-section" aria-labelledby="backup-heading">
+    <section className="card settings-section" id="zaloha" aria-labelledby="backup-heading">
       <header className="section-head">
         <div className="section-icon" aria-hidden="true">
           <HardDriveDownload size={20} />

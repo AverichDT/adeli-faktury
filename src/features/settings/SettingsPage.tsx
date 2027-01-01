@@ -55,9 +55,10 @@ function SettingsContent({ settings }: { settings: SupplierSettings | null }) {
   const { notify } = useToast();
 
   useEffect(() => {
-    if (location.hash !== '#gmail') return;
+    if (!location.hash) return;
+    const targetId = decodeURIComponent(location.hash.slice(1));
     const timer = window.setTimeout(() => {
-      document.getElementById('gmail')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      document.getElementById(targetId)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }, 80);
     return () => window.clearTimeout(timer);
   }, [location.hash]);

@@ -93,6 +93,17 @@ test('finance: měsíční a kumulativní přehled, kalkulačka, poznámky a sou
   await expect(page.getByTestId('finance-year-hours')).toHaveText(/^6\s*h$/);
   await expect(page.getByTestId('finance-year-count')).toHaveText('2');
 
+  // Patička bez uložené kalkulace: součty fakturace a hodin, u kalkulací pomlčky.
+  const financeFooter = page.locator('.finance-table tfoot');
+  const footerCells = financeFooter.locator('td');
+  await expect(financeFooter).not.toContainText('Kalkulace jsou uvedené u jednotlivých měsíců');
+  await expect(footerCells).toHaveCount(5);
+  await expect(footerCells.nth(0)).toHaveText(/2\s*200,00\s*Kč/);
+  await expect(footerCells.nth(1)).toHaveText(/^6\s*h$/);
+  await expect(footerCells.nth(2)).toHaveText('—');
+  await expect(footerCells.nth(3)).toHaveText('—');
+  await expect(footerCells.nth(4)).toHaveText('—');
+
   // Únor: podle splatnosti sem patří jen první faktura, ne storno ani koncept.
   await page.locator('.finance-month-btn', { hasText: 'Únor' }).click();
   await expect(page.getByTestId('finance-month-title')).toHaveText(`Únor ${targetYear}`);
@@ -141,6 +152,13 @@ test('finance: měsíční a kumulativní přehled, kalkulačka, poznámky a sou
   await expect(page.getByTestId('finance-month-amount')).toHaveText(/800,00\s*Kč/);
   await expect(page.getByTestId('finance-month-hours')).toHaveText(/^2\s*h$/);
   await expect(page.getByTestId('finance-invoice-list')).toContainText(marchNumber);
+
+  // Patička sčítá sloupce: jen uložený únor, ne březnová fakturace bez kalkulace.
+  await expect(footerCells.nth(0)).toHaveText(/2\s*200,00\s*Kč/);
+  await expect(footerCells.nth(1)).toHaveText(/^6\s*h$/);
+  await expect(footerCells.nth(2)).toHaveText(/500,00\s*Kč/);
+  await expect(footerCells.nth(3)).toHaveText(/200,50\s*Kč/);
+  await expect(footerCells.nth(4)).toHaveText(/699,50\s*Kč/);
 
   await page.getByRole('button', { name: 'Kumulativně od ledna' }).click();
   const cumulativeMarchRow = page

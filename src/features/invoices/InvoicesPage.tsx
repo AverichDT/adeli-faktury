@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight, CircleCheck, Download, FilePlus2, FileText, Plus, Search, X } from 'lucide-react';
 import { useInvoices, usePayers, useStudents, useSupplierSettings } from '../../data/hooks';
 import { markInvoicesAsPaid } from '../../data/repositories';
 import { normalizeForSearch, pluralCs } from '../../domain/czech';
-import { formatDateCs } from '../../domain/dates';
+import { formatDateCs, todayIso } from '../../domain/dates';
 import { buildPdfFileName } from '../../domain/email';
 import { errorMessage } from '../../domain/errors';
 import { isSupplierConfigured } from '../../domain/invoice';
 import { formatMoney } from '../../domain/money';
+import { isInvoiceOverdue } from '../../domain/overview';
 import type { Invoice, InvoiceStatus, Payer, Student } from '../../domain/types';
 import { EmptyState, InvoiceSentBadge, LoadingBlock, STATUS_LABELS, StatusBadge } from '../../components/ui';
 import { useToast } from '../../components/Toast';
@@ -23,15 +24,31 @@ import {
   invoiceStudentName,
 } from './invoiceUtils';
 
-type InvoiceFilter = 'all' | InvoiceStatus;
+type InvoiceFilter = 'all' | 'overdue' | InvoiceStatus;
 
 const FILTERS: Array<{ value: InvoiceFilter; label: string }> = [
   { value: 'all', label: 'Vše' },
+  { value: 'overdue', label: 'Po splatnosti' },
   { value: 'draft', label: 'Koncepty' },
   { value: 'issued', label: 'Vystavené' },
   { value: 'paid', label: 'Zaplacené' },
   { value: 'voided', label: 'Stornované' },
 ];
+
+/** Czech slugs used by deep links from the landing page (`/faktury?filtr=…`). */
+const FILTER_QUERY: Record<InvoiceFilter, string> = {
+  all: '',
+  overdue: 'po-splatnosti',
+  draft: 'koncepty',
+  issued: 'vystavene',
+  paid: 'zaplacene',
+  voided: 'stornovane',
+};
+
+function filterFromQuery(raw: string | null): InvoiceFilter {
+  if (!raw) return 'all';
+  return FILTERS.find((item) => FILTER_QUERY[item.value] === raw)?.value ?? 'all';
+}
 
 function invoiceMatchesQuery(
   invoice: Invoice,
@@ -61,7 +78,9 @@ export function InvoicesPage() {
   const payers = usePayers();
   const students = useStudents();
   const { notify } = useToast();
-  const [filter, setFilter] = useState<InvoiceFilter>('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const today = todayIso();
+  const filter = filterFromQuery(searchParams.get('filtr'));
   const [query, setQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkBusy, setBulkBusy] = useState<'paid' | 'download' | null>(null);
@@ -95,6 +114,7 @@ export function InvoicesPage() {
 
   const counts: Record<InvoiceFilter, number> = {
     all: invoices.length,
+    overdue: invoices.filter((invoice) => isInvoiceOverdue(invoice, today)).length,
     draft: invoices.filter((invoice) => invoice.status === 'draft').length,
     issued: invoices.filter((invoice) => invoice.status === 'issued').length,
     paid: invoices.filter((invoice) => invoice.status === 'paid').length,
@@ -103,7 +123,11 @@ export function InvoicesPage() {
 
   const normalizedQuery = normalizeForSearch(query);
   const filtered = invoices.filter((invoice) => {
-    if (filter !== 'all' && invoice.status !== filter) return false;
+    if (filter === 'overdue') {
+      if (!isInvoiceOverdue(invoice, today)) return false;
+    } else if (filter !== 'all' && invoice.status !== filter) {
+      return false;
+    }
     if (!normalizedQuery) return true;
     return invoiceMatchesQuery(
       invoice,
@@ -124,8 +148,16 @@ export function InvoicesPage() {
 
   const changeFilter = (next: InvoiceFilter) => {
     if (bulkBusy) return;
-    setFilter(next);
     setSelectedIds(new Set());
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous);
+        if (next === 'all') params.delete('filtr');
+        else params.set('filtr', FILTER_QUERY[next]);
+        return params;
+      },
+      { replace: true },
+    );
   };
 
   const changeQuery = (value: string) => {
@@ -343,7 +375,7 @@ export function InvoicesPage() {
                     type="button"
                     className="btn btn-secondary"
                     onClick={() => {
-                      setFilter('all');
+                      changeFilter('all');
                       setQuery('');
                       setSelectedIds(new Set());
                     }}

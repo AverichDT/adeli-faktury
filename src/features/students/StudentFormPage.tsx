@@ -346,6 +346,10 @@ function StudentForm({ student, payers }: { student: Student | null; payers: rea
               aria-invalid={Boolean(errors['payer.payerId'])}
               onChange={(event) => handleChoiceChange(event.target.value as PayerChoice)}
             >
+              <optgroup label="Nový odběratel">
+                <option value="new:self">Student hradí sám – vytvořit odběratele</option>
+                <option value="new:other">Hradí jiná osoba – vytvořit odběratele</option>
+              </optgroup>
               {existingOptions.length > 0 ? (
                 <optgroup label="Existující odběratel">
                   {existingOptions.map((item) => (
@@ -356,10 +360,6 @@ function StudentForm({ student, payers }: { student: Student | null; payers: rea
                   ))}
                 </optgroup>
               ) : null}
-              <optgroup label="Nový odběratel">
-                <option value="new:self">Student hradí sám – vytvořit odběratele</option>
-                <option value="new:other">Hradí jiná osoba – vytvořit odběratele</option>
-              </optgroup>
               <option value="none">Zatím neurčeno</option>
             </select>
           </Field>
@@ -396,8 +396,6 @@ function StudentForm({ student, payers }: { student: Student | null; payers: rea
                 errors={payerErrors}
                 onChange={handlePayerChange}
                 idPrefix="student-payer"
-                hideNote
-                hideInvoiceDefaults
               />
             </div>
           ) : null}

@@ -9,8 +9,8 @@ export function NotFoundPage() {
       title="Stránka nebyla nalezena"
       description="Adresa, kterou jste otevřeli, v aplikaci neexistuje. Zkuste to prosím z hlavní nabídky."
       action={
-        <Link to="/faktury" className="btn btn-primary">
-          Přejít na faktury
+        <Link to="/" className="btn btn-primary">
+          Přejít na přehled
         </Link>
       }
     />
@@ -37,8 +37,8 @@ export function RouteErrorPage() {
         </p>
         <p className="route-error-detail">{detail}</p>
         <div className="empty-action">
-          <Link to="/faktury" className="btn btn-primary">
-            Zpět na faktury
+          <Link to="/" className="btn btn-primary">
+            Zpět na přehled
           </Link>
         </div>
       </div>

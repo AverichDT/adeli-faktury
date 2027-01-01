@@ -146,6 +146,56 @@ export function summarizeFinanceYear(months: readonly MonthlyFinanceSummary[]): 
   );
 }
 
+export interface FinanceCalculationTotals {
+  savedMonthCount: number;
+  mandatoryPaymentsHaler: number;
+  personalExpensesHaler: number;
+  /** Sum of the displayed monthly balances; null when a balance cannot be represented safely. */
+  balanceHaler: number | null;
+}
+
+/**
+ * Column sums of the saved monthly calculator values. Months without a saved
+ * calculation contribute nothing, and the balance is the sum of monthly
+ * balances rather than annual income minus all expenses.
+ */
+export function summarizeFinanceCalculations(
+  months: readonly MonthlyFinanceSummary[],
+  financeMonths: readonly FinanceMonth[],
+): FinanceCalculationTotals {
+  const savedById = new Map(financeMonths.map((row) => [row.id, row]));
+  let savedMonthCount = 0;
+  let mandatoryPaymentsHaler = 0;
+  let personalExpensesHaler = 0;
+  let balanceHaler: number | null = 0;
+
+  for (const month of months) {
+    const saved = savedById.get(financeMonthId(month.year, month.month));
+    if (!saved) continue;
+    savedMonthCount += 1;
+    mandatoryPaymentsHaler += saved.mandatoryPaymentsHaler;
+    personalExpensesHaler += saved.personalExpensesHaler;
+    if (balanceHaler !== null) {
+      const monthBalance = financeBalanceHaler(
+        month.amountHaler,
+        saved.mandatoryPaymentsHaler,
+        saved.personalExpensesHaler,
+      );
+      balanceHaler =
+        monthBalance !== null && Number.isSafeInteger(balanceHaler + monthBalance)
+          ? balanceHaler + monthBalance
+          : null;
+    }
+  }
+
+  return {
+    savedMonthCount,
+    mandatoryPaymentsHaler,
+    personalExpensesHaler,
+    balanceHaler,
+  };
+}
+
 /** Final invoices due in the given calendar month, ordered by due date and number. */
 export function invoicesDueInMonth(
   invoices: readonly Invoice[],

@@ -111,6 +111,38 @@ test('profil studenta: e-mail, datum narození, stavy, hledání podle stavu a n
   await expect(page.locator('.customer-row')).toHaveCount(1);
 });
 
+test('nový odběratel vytvořený se studentem má všechna pole a správné pořadí voleb', async ({ page }) => {
+  await completeOnboarding(page);
+  await createPayer(page, PAYER);
+
+  await navTo(page, 'Studenti');
+  await page.getByRole('link', { name: 'Nový student' }).click();
+  const choice = page.locator('#student-payer-choice');
+  await expect(choice).toHaveValue('none');
+  const groups = await choice
+    .locator('optgroup')
+    .evaluateAll((elements) => elements.map((element) => element.getAttribute('label')));
+  expect(groups).toEqual(['Nový odběratel', 'Existující odběratel']);
+
+  await page.locator('#student-name').fill('Anna Nováková');
+  await choice.selectOption('new:self');
+  await page.locator('#student-payer-street').fill('Květinová 5');
+  await page.locator('#student-payer-city').fill('Praha');
+  await page.locator('#student-payer-postalCode').fill('110 00');
+  await page.locator('#student-payer-defaultLineDescription').fill('Výuka angličtiny – měsíc');
+  await page.locator('#student-payer-defaultLineUnitPrice').fill('420');
+  await page.locator('#student-payer-note').fill('Fakturace vždy k 10. dni v měsíci.');
+  await page.getByRole('button', { name: 'Uložit studenta' }).click();
+  await expect(page).toHaveURL(/\/studenti\/[0-9a-f-]{36}$/);
+
+  await page.getByRole('link', { name: 'Anna Nováková' }).click();
+  await expect(page).toHaveURL(/\/odberatele\/[0-9a-f-]{36}$/);
+  const info = page.locator('section[aria-labelledby="payer-info-heading"]');
+  await expect(info).toContainText('Výuka angličtiny – měsíc');
+  await expect(info).toContainText('420,00 Kč');
+  await expect(page.locator('.note-box-text')).toHaveText('Fakturace vždy k 10. dni v měsíci.');
+});
+
 test('výchozí řádek faktury odběratele se předvyplní a nepřepíše ruční úpravu', async ({ page }) => {
   await completeOnboarding(page);
   const payerId = await createPayer(page, PAYER);

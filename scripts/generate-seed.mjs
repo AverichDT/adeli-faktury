@@ -762,7 +762,8 @@ function buildSeed(year) {
       lessons,
       invoices,
       financeMonths,
-      meta: { lastBackupAt: timestamp(year, 12, 31, 12) },
+      // Záměrně starší než 30 dní, aby landing page ukázala upozornění na zálohu.
+      meta: { lastBackupAt: timestamp(year, 11, 15, 10) },
     },
   };
 }

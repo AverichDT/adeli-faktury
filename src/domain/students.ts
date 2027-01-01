@@ -17,3 +17,8 @@ export function isStudentActive(student: Pick<Student, 'status'>): boolean {
 export function isStudentEnded(student: Pick<Student, 'status'>): boolean {
   return student.status === 'ended';
 }
+
+/** Students offered for a new invoice; paused and ended students are excluded. */
+export function isStudentSelectableForInvoice(student: Pick<Student, 'status'>): boolean {
+  return student.status === 'regular' || student.status === 'irregular';
+}
